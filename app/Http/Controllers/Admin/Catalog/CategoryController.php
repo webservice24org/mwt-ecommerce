@@ -111,7 +111,7 @@ final class CategoryController extends Controller
         try {
             $action->execute(
                 data: $request->toData(),
-                image: $request->image(),
+                image: $request->categoryImageFile(),
                 seo: $request->hasSeoPayload()
                 ? $request->toSeoData()
                 : null,
@@ -220,7 +220,7 @@ final class CategoryController extends Controller
             $action->execute(
                 category: $category,
                 data: $request->toData(),
-                image: $request->image(),
+                image: $request->categoryImageFile(),
                 removeImage: $request->shouldRemoveImage(),
                 seo: $request->hasSeoPayload()
                 ? $request->toSeoData()

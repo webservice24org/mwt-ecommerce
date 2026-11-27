@@ -172,7 +172,7 @@ final class UpdateCategoryRequest extends FormRequest
         );
     }
 
-    public function image(): ?UploadedFile
+    public function categoryImageFile(): ?UploadedFile
     {
         $image = $this->file('image');
 
