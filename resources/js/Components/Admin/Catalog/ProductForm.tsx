@@ -6,8 +6,8 @@ import type {
     ProductStatusOption,
     ProductType,
 } from '@/types/catalog'
-import { TiptapEditor } from '@microweb/laravel-tiptap-editor'
-import '@microweb/laravel-tiptap-editor/editor.css'
+import { TiptapEditor } from '@webservice24org/laravel-tiptap-editor'
+import '@webservice24org/laravel-tiptap-editor/editor.css'
 import type { InertiaFormProps } from '@inertiajs/react'
 import { useState, type FormEvent } from 'react'
 import './product-editor.css'

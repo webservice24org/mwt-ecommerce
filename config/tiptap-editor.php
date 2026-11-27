@@ -8,10 +8,9 @@ return [
     */
 
     'image_upload' => [
-        'enabled' => env(
-            'TIPTAP_EDITOR_UPLOAD_ENABLED',
-            true
-        ),
+        // MWT exposes only its authenticated admin product media endpoint.
+        // The generic package endpoint is intentionally disabled.
+        'enabled' => false,
 
         'disk' => env(
             'TIPTAP_EDITOR_DISK',
@@ -44,6 +43,10 @@ return [
             5120
         ),
 
+        'max_width' => 8192,
+        'max_height' => 8192,
+        'max_pixels' => 40000000,
+
         'allowed_mimes' => [
             'image/jpeg',
             'image/png',
@@ -63,6 +66,19 @@ return [
     | normal production cron entry).
     |
     */
+
+    // Keep the built-in endpoint on the web guard with no granted upload Gate.
+    'upload_route' => [
+        'guard' => 'web',
+        'ability' => 'tiptap-editor.upload',
+        'attempts_per_minute' => 20,
+        'additional_middleware' => [],
+    ],
+
+    'media_lock' => [
+        'store' => env('TIPTAP_EDITOR_MEDIA_LOCK_STORE'),
+        'seconds' => (int) env('TIPTAP_EDITOR_MEDIA_LOCK_SECONDS', 300),
+    ],
 
     'cleanup' => [
         'schedule' => env(

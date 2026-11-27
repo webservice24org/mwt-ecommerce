@@ -9,10 +9,12 @@ use App\Domain\Catalog\Enums\ProductStatus;
 use App\Domain\Catalog\Enums\ProductType;
 use App\Models\Admin;
 use App\Models\Product;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
+use MicroWeb\TiptapEditor\Support\TemporaryMediaOwner;
 use Tests\TestCase;
 
 final class ProductDescriptionEditorTest extends TestCase
@@ -93,7 +95,7 @@ final class ProductDescriptionEditorTest extends TestCase
         $this->assertIsString($url);
 
         $this->assertStringStartsWith(
-            'editor/tmp/',
+            TemporaryMediaOwner::directory('admin').'/',
             $path,
         );
 
@@ -145,15 +147,16 @@ final class ProductDescriptionEditorTest extends TestCase
             'tiptap-editor.image_upload.enabled' => false,
         ]);
 
-        $this
-            ->post(
-                '/tiptap-editor/media',
-                [
-                    'image' => UploadedFile::fake()
-                        ->image('blocked.jpg'),
-                ],
-            )
-            ->assertForbidden();
+        $this->postJson('/tiptap-editor/media', [
+            'image' => UploadedFile::fake()->image('blocked.jpg'),
+        ])->assertUnauthorized();
+
+        $this->actingAs(User::factory()->create(), 'web')
+            ->postJson('/tiptap-editor/media', [
+                'image' => UploadedFile::fake()->image('blocked.jpg'),
+            ])->assertForbidden();
+
+        $this->assertSame([], Storage::disk('public')->allFiles('editor/tmp'));
     }
 
     public function test_product_description_is_sanitized_when_product_is_created(): void
@@ -246,13 +249,8 @@ HTML;
             'role' => AdminRole::Admin,
         ]);
 
-        $temporaryPath =
-            'editor/tmp/create-description.jpg';
-
-        Storage::disk('public')->put(
-            $temporaryPath,
-            'image-bytes',
-        );
+        $this->actingAs($admin, 'admin');
+        $temporaryPath = $this->uploadDescriptionImage('create-description.jpg');
 
         $description = sprintf(
             '<figure data-mw-image data-mw-path="%s">'
@@ -354,13 +352,8 @@ HTML;
             'description' => '<p>Old description</p>',
         ]);
 
-        $temporaryPath =
-            'editor/tmp/update-description.jpg';
-
-        Storage::disk('public')->put(
-            $temporaryPath,
-            'image-bytes',
-        );
+        $this->actingAs($admin, 'admin');
+        $temporaryPath = $this->uploadDescriptionImage('update-description.jpg');
 
         $description = sprintf(
             '<p>Updated description</p>'
@@ -499,7 +492,12 @@ HTML;
             );
 
         $this->assertSame(
-            $description,
+            'image-bytes',
+            Storage::disk('public')->get($permanentPath),
+        );
+
+        $this->assertSame(
+            str_replace('data-mw-image ', 'data-mw-image="" ', $description),
             $product->description,
         );
     }
@@ -669,6 +667,94 @@ HTML;
         )->assertRedirect();
 
         $this->assertNull($product->refresh()->short_description);
+    }
+
+    public function test_customer_cannot_upload_admin_description_media(): void
+    {
+        Storage::fake('public');
+        $this->actingAs(User::factory()->create(), 'web')
+            ->postJson(route('admin.products.description-media.store'), [
+                'image' => UploadedFile::fake()->image('customer.png'),
+            ])->assertUnauthorized();
+
+        $this->assertSame([], Storage::disk('public')->allFiles('editor/tmp'));
+    }
+
+    public function test_inactive_admin_cannot_upload_description_media(): void
+    {
+        Storage::fake('public');
+        $admin = Admin::factory()->create(['role' => AdminRole::Admin, 'is_active' => false]);
+        $this->actingAs($admin, 'admin')
+            ->post(route('admin.products.description-media.store'), [
+                'image' => UploadedFile::fake()->image('inactive.png'),
+            ])->assertRedirect(route('admin.login'));
+
+        $this->assertSame([], Storage::disk('public')->allFiles('editor/tmp'));
+    }
+
+    public function test_upload_inspects_actual_image_dimensions(): void
+    {
+        Storage::fake('public');
+        config(['tiptap-editor.image_upload.max_width' => 100]);
+        $admin = Admin::factory()->create(['role' => AdminRole::Admin]);
+        $this->actingAs($admin, 'admin')
+            ->postJson(route('admin.products.description-media.store'), [
+                'image' => UploadedFile::fake()->image('wide.png', 101, 20),
+            ])->assertUnprocessable()->assertJsonValidationErrors('image');
+
+        $this->assertSame([], Storage::disk('public')->allFiles('editor/tmp'));
+    }
+
+    public function test_another_admin_cannot_finalize_owned_description_media(): void
+    {
+        Storage::fake('public');
+        $owner = Admin::factory()->create(['role' => AdminRole::Admin]);
+        $other = Admin::factory()->create(['role' => AdminRole::Admin]);
+        $this->actingAs($owner, 'admin');
+        $path = $this->uploadDescriptionImage('owned.jpg');
+        $description = '<figure data-mw-image data-mw-path="'.$path.'"><img src="/storage/'.$path.'" alt="Owned"></figure>';
+
+        $this->actingAs($other, 'admin')
+            ->postJson(route('admin.products.store'), $this->productPayload([
+                'sku' => 'OTHER-OWNER-001',
+                'description' => $description,
+            ]))->assertForbidden();
+
+        Storage::disk('public')->assertExists($path);
+        $this->assertSame([], Storage::disk('public')->allFiles('editor/images'));
+        $this->assertDatabaseMissing('products', ['sku' => 'OTHER-OWNER-001']);
+    }
+
+    public function test_legacy_unowned_temporary_media_cannot_be_finalized(): void
+    {
+        Storage::fake('public');
+        $admin = Admin::factory()->create(['role' => AdminRole::Admin]);
+        $path = 'editor/tmp/legacy.jpg';
+        Storage::disk('public')->put($path, 'legacy-bytes');
+        $description = '<figure data-mw-image data-mw-path="'.$path.'"><img src="/storage/'.$path.'" alt="Legacy"></figure>';
+
+        $this->actingAs($admin, 'admin')
+            ->postJson(route('admin.products.store'), $this->productPayload([
+                'sku' => 'LEGACY-OWNER-001',
+                'description' => $description,
+            ]))->assertForbidden();
+
+        Storage::disk('public')->assertExists($path);
+        $this->assertSame([], Storage::disk('public')->allFiles('editor/images'));
+        $this->assertDatabaseMissing('products', ['sku' => 'LEGACY-OWNER-001']);
+    }
+
+    private function uploadDescriptionImage(string $filename): string
+    {
+        $response = $this->postJson(route('admin.products.description-media.store'), [
+            'image' => UploadedFile::fake()->image($filename, 120, 80),
+        ])->assertOk();
+        $path = $response->json('path');
+        $this->assertIsString($path);
+        $this->assertStringStartsWith(TemporaryMediaOwner::directory('admin').'/', $path);
+        Storage::disk('public')->assertExists($path);
+
+        return $path;
     }
 
     /**
