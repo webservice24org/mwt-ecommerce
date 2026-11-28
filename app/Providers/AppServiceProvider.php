@@ -34,7 +34,6 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -268,8 +267,5 @@ class AppServiceProvider extends ServiceProvider
             },
         );
 
-        Vite::prefetch(
-            concurrency: 3,
-        );
     }
 }
