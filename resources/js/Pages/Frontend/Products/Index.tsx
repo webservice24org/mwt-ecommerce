@@ -136,7 +136,7 @@ export default function Index({
                     <div className="min-w-0">
                         {products.data.length > 0 ? (
                             <>
-                                <ProductGrid products={products.data} />
+                                <ProductGrid products={products.data} prioritizeFirstImage />
 
                                 <div className="mt-8">
                                     <ProductPagination links={products.links} />

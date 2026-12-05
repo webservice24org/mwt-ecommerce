@@ -483,29 +483,29 @@ final readonly class GetSeoTechnicalHealthQuery
             ),
 
             'settings_snapshot' => [
-            'canonical_host' => $settings
-                ->canonicalHost,
+                'canonical_host' => $settings
+                    ->canonicalHost,
 
-            'default_robots_index' => $settings
-                ->defaultRobotsIndex,
+                'default_robots_index' => $settings
+                    ->defaultRobotsIndex,
 
-            'default_robots_follow' => $settings
-                ->defaultRobotsFollow,
+                'default_robots_follow' => $settings
+                    ->defaultRobotsFollow,
 
-            'enable_sitemap' => $settings
-                ->enableSitemap,
+                'enable_sitemap' => $settings
+                    ->enableSitemap,
 
-            'enable_structured_data' => $settings
-                ->enableStructuredData,
+                'enable_structured_data' => $settings
+                    ->enableStructuredData,
 
-            'enable_open_graph' => $settings
-                ->enableOpenGraph,
+                'enable_open_graph' => $settings
+                    ->enableOpenGraph,
 
-            'enable_twitter_cards' => $settings
-                ->enableTwitterCards,
+                'enable_twitter_cards' => $settings
+                    ->enableTwitterCards,
 
-            'twitter_card' => $settings
-                ->twitterCard,
+                'twitter_card' => $settings
+                    ->twitterCard,
             ],
         ];
     }

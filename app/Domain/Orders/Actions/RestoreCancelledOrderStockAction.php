@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Orders\Actions;
 
+use App\Domain\Orders\Services\OrderInventoryCacheInvalidator;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -27,10 +28,16 @@ final class RestoreCancelledOrderStockAction
             )
             ->get();
 
+        $changed = false;
+
         foreach ($items as $item) {
-            $this->restoreItem(
-                $item,
-            );
+            if ($this->restoreItem($item)) {
+                $changed = true;
+            }
+        }
+
+        if ($changed) {
+            OrderInventoryCacheInvalidator::schedule();
         }
     }
 
@@ -39,7 +46,7 @@ final class RestoreCancelledOrderStockAction
      */
     private function restoreItem(
         OrderItem $item,
-    ): void {
+    ): bool {
         /*
          * Historical order items created before the
          * inventory-effect snapshot was introduced have
@@ -66,7 +73,7 @@ final class RestoreCancelledOrderStockAction
             $item->stock_was_decremented ===
             false
         ) {
-            return;
+            return false;
         }
 
         /*
@@ -110,13 +117,15 @@ final class RestoreCancelledOrderStockAction
                 product: $product,
             );
 
-            return;
+            return true;
         }
 
         $product->increment(
             'stock_quantity',
             $item->quantity,
         );
+
+        return true;
     }
 
     /**

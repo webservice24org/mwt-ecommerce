@@ -7,17 +7,19 @@ namespace Tests\Feature\Seo;
 use App\Domain\Seo\Services\SeoSettingsCache;
 use App\Models\Admin;
 use App\Models\SeoSetting;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Tests\Concerns\UsesCommittedCacheDatabase;
 use Tests\TestCase;
 
 final class AdminSeoSettingsTest extends TestCase
 {
-    use RefreshDatabase;
+    use UsesCommittedCacheDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->setUpCommittedCacheDatabase();
 
         Cache::clear();
     }
@@ -144,13 +146,13 @@ final class AdminSeoSettingsTest extends TestCase
                 ->create();
 
         Cache::forever(
-            SeoSettingsCache::KEY,
+            app(SeoSettingsCache::class)->key(),
             'stale-value',
         );
 
         $this->assertTrue(
             Cache::has(
-                SeoSettingsCache::KEY,
+                app(SeoSettingsCache::class)->key(),
             ),
         );
 
@@ -169,7 +171,7 @@ final class AdminSeoSettingsTest extends TestCase
 
         $this->assertFalse(
             Cache::has(
-                SeoSettingsCache::KEY,
+                app(SeoSettingsCache::class)->key(),
             ),
         );
     }

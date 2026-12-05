@@ -17,6 +17,8 @@ use App\Domain\Seo\StructuredData\Data\BreadcrumbStructuredDataItemData;
 use App\Domain\Seo\StructuredData\Services\BreadcrumbStructuredDataResolver;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Frontend\StorefrontProductFilterRequest;
+use App\Support\Media\Delivery\StorefrontCriticalImagePreload;
+use App\Support\Media\Delivery\StorefrontImageLayoutProps;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -37,6 +39,7 @@ final class CategoryController extends Controller
         StorefrontIndexationPolicy $indexation,
         BreadcrumbStructuredDataResolver $breadcrumbs,
         SeoSlugRedirectHistory $slugRedirects,
+        StorefrontImageLayoutProps $imageLayout,
     ): Response|RedirectResponse {
         /*
          * ==================================================
@@ -143,24 +146,22 @@ final class CategoryController extends Controller
         $filters =
             $request->filters();
 
+        $detail = $categoryData->detail($category);
+        $products = $productQuery->paginate($category, $filters);
+        $first = $products->getCollection()->first();
+
         return Inertia::render(
             'Frontend/Categories/Show',
             [
-                'category' => $categoryData
-                    ->detail(
-                        $category,
-                    )
-                    ->toArray(),
+                'category' => $detail->toArray(),
+
+                'categoryImageDimensions' => $imageLayout->category($category->image_path),
 
                 /*
                  * Existing category product listing and
                  * filtering behavior remains unchanged.
                  */
-                'products' => $productQuery
-                    ->paginate(
-                        $category,
-                        $filters,
-                    ),
+                'products' => $products,
 
                 'filters' => [
                     'sort' => $filters
@@ -204,6 +205,6 @@ final class CategoryController extends Controller
                 'breadcrumbStructuredData' => $breadcrumbStructuredData
                     ?->toArray(),
             ],
-        );
+        )->withViewData(['mwtCriticalImagePreload' => $detail->imageUrl === null || $detail->imageUrl === '' ? ($first === null ? null : StorefrontCriticalImagePreload::listing($first->id, $first->image, $request->getSchemeAndHttpHost())) : null]);
     }
 }

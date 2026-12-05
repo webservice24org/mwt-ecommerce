@@ -5,16 +5,21 @@ declare(strict_types=1);
 namespace Tests\Feature\Storefront;
 
 use App\Domain\Catalog\Enums\ProductStatus;
+use App\Domain\Catalog\Queries\Storefront\StorefrontRelatedProductsQuery;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductImage;
 use App\Models\ProductReview;
+use App\Models\ProductVariant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\MeasuresDatabaseQueries;
 use Tests\TestCase;
 
 final class StorefrontProductEngagementTest extends TestCase
 {
+    use MeasuresDatabaseQueries;
     use RefreshDatabase;
 
     public function test_product_shows_three_newest_approved_reviews_and_loads_more_in_batches(): void
@@ -157,5 +162,68 @@ final class StorefrontProductEngagementTest extends TestCase
         $this->get('/products/'.$product->slug)->assertOk()->assertInertia(
             fn (Assert $page) => $page->has('relatedProducts', 0),
         );
+    }
+
+    public function test_related_products_batch_relationships_across_category_and_brand_groups(): void
+    {
+        $brand = Brand::factory()->create(['is_active' => true]);
+        $category = Category::factory()->create(['is_active' => true]);
+        $product = Product::factory()->published()->for($brand)->create();
+        $product->categories()->attach($category->id);
+
+        $categoryMatch = Product::factory()->published()->for($brand)->create();
+        $categoryMatch->categories()->attach($category->id);
+        $brandMatch = Product::factory()->published()->variable()->for($brand)->create();
+
+        $image = ProductImage::factory()->for($brandMatch)->create(['is_primary' => true]);
+        ProductVariant::factory()->for($brandMatch)->create(['price' => 1000, 'is_default' => true]);
+        ProductVariant::factory()->for($brandMatch)->create(['price' => 2000, 'is_default' => false]);
+        ProductVariant::factory()->for($brandMatch)->create(['price' => 1, 'is_active' => false, 'is_default' => false]);
+
+        $product->load('categories');
+        $query = app(StorefrontRelatedProductsQuery::class);
+        $measurement = $this->measureDatabaseQueries(fn () => $query->get($product));
+
+        $this->assertSame(5, $measurement['count']);
+        $this->assertSame([$categoryMatch->id, $brandMatch->id], array_column($measurement['result'], 'id'));
+        $this->assertSame($image->id, $measurement['result'][1]['image']['id']);
+        $this->assertSame($brand->id, $measurement['result'][1]['brand']['id']);
+        $this->assertSame(1000, $measurement['result'][1]['pricing']['min_price']);
+        $this->assertSame(2000, $measurement['result'][1]['pricing']['max_price']);
+    }
+
+    public function test_related_products_full_category_group_does_not_query_brand_fallback(): void
+    {
+        $brand = Brand::factory()->create(['is_active' => true]);
+        $category = Category::factory()->create(['is_active' => true]);
+        $product = Product::factory()->published()->for($brand)->create();
+        $product->categories()->attach($category->id);
+        $candidates = Product::factory()->published()->for($brand)->count(8)->create([
+            'published_at' => now()->subMinute(),
+        ]);
+
+        foreach ($candidates as $candidate) {
+            $candidate->categories()->attach($category->id);
+        }
+
+        Product::factory()->published()->for($brand)->create();
+        $product->load('categories');
+        $query = app(StorefrontRelatedProductsQuery::class);
+        $measurement = $this->measureDatabaseQueries(fn () => $query->get($product));
+
+        $this->assertSame(4, $measurement['count']);
+        $this->assertSame($candidates->reverse()->values()->modelKeys(), array_column($measurement['result'], 'id'));
+    }
+
+    public function test_related_products_empty_groups_do_not_load_card_relationships(): void
+    {
+        $brand = Brand::factory()->create(['is_active' => true]);
+        $product = Product::factory()->published()->for($brand)->create();
+        $product->load('categories');
+        $query = app(StorefrontRelatedProductsQuery::class);
+        $measurement = $this->measureDatabaseQueries(fn () => $query->get($product));
+
+        $this->assertSame(2, $measurement['count']);
+        $this->assertSame([], $measurement['result']);
     }
 }

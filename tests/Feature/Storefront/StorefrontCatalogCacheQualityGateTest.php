@@ -8,12 +8,19 @@ use App\Domain\Catalog\Enums\ProductStatus;
 use App\Domain\Catalog\Queries\Storefront\StorefrontProductDetailQuery;
 use App\Models\Product;
 use App\Support\Cache\StorefrontCatalogCache;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\UsesCommittedCacheDatabase;
 use Tests\TestCase;
 
 final class StorefrontCatalogCacheQualityGateTest extends TestCase
 {
-    use RefreshDatabase;
+    use UsesCommittedCacheDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->setUpCommittedCacheDatabase();
+    }
 
     public function test_product_detail_cache_is_generation_isolated(): void
     {

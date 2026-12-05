@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a5b265b2628c1e4d52085309d3570563",
+    "content-hash": "b8fca246799f3fb6589fbd6f061e0b17",
     "packages": [
         {
             "name": "brick/math",
@@ -2203,16 +2203,16 @@
         },
         {
             "name": "microweb/laravel-tiptap-editor",
-            "version": "v1.0.0",
+            "version": "v1.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/webservice24org/laravel-tiptap-editor.git",
-                "reference": "c822833bbc124cdfbb2e413cb4cd51f88f68e497"
+                "reference": "7e206438627cb9f0b5edf7b8194f3e7088738a1b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/webservice24org/laravel-tiptap-editor/zipball/c822833bbc124cdfbb2e413cb4cd51f88f68e497",
-                "reference": "c822833bbc124cdfbb2e413cb4cd51f88f68e497",
+                "url": "https://api.github.com/repos/webservice24org/laravel-tiptap-editor/zipball/7e206438627cb9f0b5edf7b8194f3e7088738a1b",
+                "reference": "7e206438627cb9f0b5edf7b8194f3e7088738a1b",
                 "shasum": ""
             },
             "require": {
@@ -2254,10 +2254,10 @@
             ],
             "support": {
                 "issues": "https://github.com/webservice24org/laravel-tiptap-editor/issues",
-                "source": "https://github.com/webservice24org/laravel-tiptap-editor/tree/v1.0.0"
+                "source": "https://github.com/webservice24org/laravel-tiptap-editor/tree/v1.1.0"
             },
-            "time": "2026-11-27T13:06:19+00:00",
-            "published-time": "2026-11-27T14:43:30+00:00"
+            "time": "2026-11-28T19:03:18+00:00",
+            "published-time": "2026-11-28T19:14:26+00:00"
         },
         {
             "name": "monolog/monolog",

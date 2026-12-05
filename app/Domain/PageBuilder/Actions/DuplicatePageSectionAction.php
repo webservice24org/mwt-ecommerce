@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domain\PageBuilder\Actions;
 
+use App\Domain\PageBuilder\Enums\SectionType;
+use App\Domain\PageBuilder\Services\HeroImageDerivativeLifecycle;
 use App\Domain\PageBuilder\Services\PageSectionPositionService;
+use App\Domain\PageBuilder\Services\PromotionalBannerDerivativeLifecycle;
 use App\Domain\PageBuilder\Services\SectionConfigurationValidator;
+use App\Domain\PageBuilder\Services\SectionImageDerivativeLifecycle;
+use App\Domain\PageBuilder\Services\SectionImageReferences;
 use App\Models\Page;
 use App\Models\PageSection;
 use Illuminate\Support\Facades\DB;
@@ -14,6 +19,9 @@ final readonly class DuplicatePageSectionAction
 {
     public function __construct(
         private SectionConfigurationValidator $validator,
+        private PromotionalBannerDerivativeLifecycle $bannerDerivatives,
+        private HeroImageDerivativeLifecycle $heroDerivatives,
+        private SectionImageDerivativeLifecycle $sectionDerivatives,
     ) {}
 
     public function execute(
@@ -63,7 +71,7 @@ final readonly class DuplicatePageSectionAction
                     config: $lockedSection->config,
                 );
 
-                return PageSection::query()->create([
+                $created = PageSection::query()->create([
                     'page_id' => $lockedPage->id,
                     'type' => $lockedSection->type,
                     'template' => $lockedSection->template,
@@ -73,6 +81,20 @@ final readonly class DuplicatePageSectionAction
                     ) + PageSectionPositionService::STEP,
                     'is_enabled' => $lockedSection->is_enabled,
                 ]);
+
+                if ($created->type === SectionType::PromotionalBanner) {
+                    $this->bannerDerivatives->afterChange($lockedPage, $created);
+                }
+
+                if ($created->type === SectionType::Hero) {
+                    $this->heroDerivatives->afterChange($lockedPage, $created);
+                }
+
+                if (SectionImageReferences::supports($created->type)) {
+                    $this->sectionDerivatives->afterChange($lockedPage, $created);
+                }
+
+                return $created;
             },
         );
     }

@@ -43,3 +43,17 @@ export function productCardThemeProps(value: unknown): { className: string; styl
     }
     return { className: classes.join(' '), style: style as CSSProperties }
 }
+
+// Inertia page props are immutable snapshots. Keep this cache separate from
+// the uncached editor/normalization API and allow old snapshots to be collected.
+const storefrontThemeCache = new WeakMap<object, ReturnType<typeof productCardThemeProps>>()
+const defaultStorefrontTheme = productCardThemeProps(undefined)
+
+export function storefrontProductCardThemeProps(value: unknown): ReturnType<typeof productCardThemeProps> {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return defaultStorefrontTheme
+    const cached = storefrontThemeCache.get(value)
+    if (cached) return cached
+    const result = productCardThemeProps(value)
+    storefrontThemeCache.set(value, result)
+    return result
+}

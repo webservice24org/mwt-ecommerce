@@ -13,17 +13,19 @@ use App\Models\Product;
 use App\Support\Cache\StorefrontCatalogCache;
 use App\Support\Cache\StorefrontCatalogCacheTtl;
 use Carbon\CarbonImmutable;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Tests\Concerns\UsesCommittedCacheDatabase;
 use Tests\TestCase;
 
 final class StorefrontPublicationCacheCorrectnessTest extends TestCase
 {
-    use RefreshDatabase;
+    use UsesCommittedCacheDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->setUpCommittedCacheDatabase();
 
         Cache::flush();
 

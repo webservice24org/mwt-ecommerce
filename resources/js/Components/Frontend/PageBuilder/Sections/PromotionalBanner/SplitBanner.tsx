@@ -1,3 +1,4 @@
+import BuilderResponsiveImage from '../../Shared/BuilderResponsiveImage'
 import { useId } from 'react'
 
 import {
@@ -25,7 +26,9 @@ export default function SplitBanner({ config }: Props) {
             >
                 {config.image && (
                     <div className="relative aspect-[16/10] min-h-52 sm:min-h-64 md:aspect-auto md:min-h-72">
-                        <img
+                        <BuilderResponsiveImage
+                            target={1280}
+                            sizes="(min-width: 768px) 50vw, 100vw"
                             src={config.image}
                             alt=""
                             loading="lazy"

@@ -12,17 +12,19 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Support\Cache\StorefrontCatalogCache;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Tests\Concerns\UsesCommittedCacheDatabase;
 use Tests\TestCase;
 
 final class StorefrontCategoryBrandVisibilityTest extends TestCase
 {
-    use RefreshDatabase;
+    use UsesCommittedCacheDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->setUpCommittedCacheDatabase();
 
         config()->set(
             'cache.storefront_store',

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 
 import type {
     PublicProductReview,
@@ -11,7 +11,7 @@ interface Props {
     productSlug?: string
 }
 
-export default function ProductReviewsSection({
+function ProductReviewsSection({
     reviews,
     productSlug,
 }: Props) {
@@ -320,3 +320,5 @@ function formatReviewDate(
         ),
     )
 }
+
+export default memo(ProductReviewsSection)

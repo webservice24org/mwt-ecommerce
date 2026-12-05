@@ -79,6 +79,23 @@ final class ProductShortDescriptionContent
             : $prepared;
     }
 
+    /** Card-only excerpt; full descriptions and metadata continue to use plainText(). */
+    public static function cardExcerpt(?string $value): ?string
+    {
+        $text = self::plainText($value);
+
+        if ($text === null) {
+            return null;
+        }
+
+        // Keep at most 240 grapheme clusters, including the ellipsis when truncated.
+        if (preg_match('/\A((?:\X){239})\X\X/u', $text, $matches) === 1) {
+            return rtrim($matches[1]).'…';
+        }
+
+        return $text;
+    }
+
     private static function containsMarkup(string $value): bool
     {
         return preg_match('/<(?:\/?[a-z][^>]*|!--[\s\S]*?)>/i', $value) === 1;

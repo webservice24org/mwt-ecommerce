@@ -1,3 +1,4 @@
+import CollectionResponsiveImage from '@/Components/Frontend/Media/CollectionResponsiveImage'
 import type { StorefrontPageBuilderCategory } from '@/types/storefront-page'
 import { Link } from '@inertiajs/react'
 import { ArrowRight } from 'lucide-react'
@@ -22,7 +23,10 @@ export default function CategoryVisualCard({
         >
             <div className="aspect-[4/3] min-w-0 overflow-hidden bg-neutral-200">
                 {category.imageUrl ? (
-                    <img
+                    <CollectionResponsiveImage
+                        module="category"
+                        owner={category.id}
+                        candidates={category.candidates}
                         src={category.imageUrl}
                         alt=""
                         loading="lazy"
@@ -63,7 +67,7 @@ export default function CategoryVisualCard({
                         hasMeta ? 'mt-4' : '',
                     ].join(' ')}
                 >
-                    Explore
+                    Explore{!showName && <span className="sr-only"> {category.name}</span>}
                     <ArrowRight
                         className="size-4 transition-transform duration-200 group-hover:translate-x-1"
                         aria-hidden="true"

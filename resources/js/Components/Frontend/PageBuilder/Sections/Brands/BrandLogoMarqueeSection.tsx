@@ -1,3 +1,4 @@
+import CollectionResponsiveImage from '@/Components/Frontend/Media/CollectionResponsiveImage'
 import { useId } from 'react'
 
 import type { StorefrontSectionProps } from '@/Components/Frontend/PageBuilder/types'
@@ -160,6 +161,8 @@ function BrandSet({ brands, showName, lightTheme, duplicate = false }: BrandSetP
                     key={`${duplicate ? 'duplicate' : 'primary'}-${brand.id}`}
                     name={brand.name}
                     logoUrl={brand.logo_url}
+                    owner={brand.id}
+                    candidates={brand.candidates}
                     showName={showName}
                     lightTheme={lightTheme}
                     duplicate={duplicate}
@@ -172,12 +175,14 @@ function BrandSet({ brands, showName, lightTheme, duplicate = false }: BrandSetP
 interface BrandLogoProps {
     name: string
     logoUrl: string | null
+    owner: number
+    candidates?: unknown
     showName: boolean
     lightTheme: boolean
     duplicate: boolean
 }
 
-function BrandLogo({ name, logoUrl, showName, lightTheme, duplicate }: BrandLogoProps) {
+function BrandLogo({ name, logoUrl, owner, candidates, showName, lightTheme, duplicate }: BrandLogoProps) {
     return (
         <div
             role={duplicate ? undefined : 'listitem'}
@@ -187,7 +192,10 @@ function BrandLogo({ name, logoUrl, showName, lightTheme, duplicate }: BrandLogo
             ].join(' ')}
         >
             {logoUrl ? (
-                <img
+                <CollectionResponsiveImage
+                    module="brand"
+                    owner={owner}
+                    candidates={candidates}
                     src={logoUrl}
                     alt={duplicate || showName ? '' : name}
                     loading="lazy"

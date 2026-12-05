@@ -13,18 +13,20 @@ use App\Models\Product;
 use App\Models\ProductAttribute;
 use App\Models\ProductVariant;
 use App\Support\Cache\StorefrontCatalogCache;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\MeasuresDatabaseQueries;
+use Tests\Concerns\UsesCommittedCacheDatabase;
 use Tests\TestCase;
 
 final class StorefrontFilterOptionsQueryCountTest extends TestCase
 {
     use MeasuresDatabaseQueries;
-    use RefreshDatabase;
+    use UsesCommittedCacheDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->setUpCommittedCacheDatabase();
 
         config()->set(
             'cache.storefront_store',
@@ -235,7 +237,7 @@ final class StorefrontFilterOptionsQueryCountTest extends TestCase
         );
     }
 
-    public function test_warm_filter_options_cache_only_checks_publication_ttl(): void
+    public function test_warm_filter_options_cache_does_not_query_publication_ttl(): void
     {
         $this->createPublishedProductWithBrand();
 
@@ -253,21 +255,18 @@ final class StorefrontFilterOptionsQueryCountTest extends TestCase
             fn () => $query->get(),
         );
 
-        /*
-        * StorefrontFilterOptionsQuery intentionally computes its
-        * publication-aware TTL before cache lookup.
-        *
-        * Therefore a warm cache hit performs exactly one bounded
-        * query to determine the next scheduled publication, but
-        * does not rebuild brands/categories/attributes/pricing.
-        */
         $this->assertSame(
             1,
             $measurement['count'],
             sprintf(
-                'Warm filter-options cache executed %d database queries; expected only the single publication-TTL query.',
+                'Warm filter-options cache executed %d database queries; expected exactly one durable epoch lookup with the array cache store.',
                 $measurement['count'],
             ),
+        );
+
+        $this->assertEquals(
+            $first,
+            $query->get(),
         );
     }
 

@@ -1,3 +1,4 @@
+import type { StorefrontDerivativeCandidate } from '@/Components/Frontend/Media/responsive-image'
 import type { BuilderStyle } from '@/lib/builderStyle'
 
 export type HeaderTemplateKey = 'mega_menu'
@@ -120,6 +121,7 @@ export interface HeaderData {
 export type HeaderPreviewDevice = 'desktop' | 'tablet' | 'mobile'
 
 export interface StorefrontHeaderData {
+    logoCandidates?: StorefrontDerivativeCandidate[]
     template: HeaderTemplateKey
     config: HeaderConfig
     is_enabled: boolean

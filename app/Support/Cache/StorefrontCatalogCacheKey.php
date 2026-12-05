@@ -38,13 +38,13 @@ final class StorefrontCatalogCacheKey
             [
                 'storefront',
                 'catalog',
-                'filter-options',
+                'filter-options-v2',
 
                 'category',
-                $categorySlug ?? 'all',
+                self::optionalSegment($categorySlug),
 
                 'brand',
-                $brandSlug ?? 'all',
+                self::optionalSegment($brandSlug),
 
                 'categories',
                 $includeCategories
@@ -57,6 +57,13 @@ final class StorefrontCatalogCacheKey
                 : '0',
             ],
         );
+    }
+
+    private static function optionalSegment(?string $value): string
+    {
+        return $value === null
+            ? 'none'
+            : 'slug-'.self::segment($value);
     }
 
     private static function segment(

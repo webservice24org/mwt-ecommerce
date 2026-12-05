@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Seo;
 
+use App\Domain\PageBuilder\Enums\PageContentMode;
 use App\Domain\PageBuilder\Enums\PageStatus;
 use App\Models\Page;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -24,6 +25,8 @@ final class PageStorefrontSeoIntegrationTest extends TestCase
                     'slug' => 'about-microweb',
 
                     'status' => PageStatus::Published,
+
+                    'content_mode' => PageContentMode::Classic,
 
                     'published_at' => now(),
 
@@ -63,7 +66,7 @@ final class PageStorefrontSeoIntegrationTest extends TestCase
                     AssertableInertia $inertia,
                 ) => $inertia
                     ->component(
-                        'Frontend/Pages/Show',
+                        'Frontend/Pages/ClassicShow',
                     )
                     ->where(
                         'seo.description',

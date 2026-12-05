@@ -1,3 +1,4 @@
+import BuilderResponsiveImage from '../../Shared/BuilderResponsiveImage'
 import { ChevronLeft, ChevronRight, Star } from 'lucide-react'
 
 import { useId } from 'react'
@@ -277,7 +278,9 @@ interface SpotlightAvatarProps {
 function SpotlightAvatar({ testimonial, lightTheme }: SpotlightAvatarProps) {
     if (testimonial.image) {
         return (
-            <img
+            <BuilderResponsiveImage
+                target={160}
+                sizes="56px"
                 src={testimonial.image}
                 alt={testimonial.image_alt ?? ''}
                 loading="lazy"

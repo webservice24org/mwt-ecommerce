@@ -1,3 +1,5 @@
+import BuilderResponsiveImage, { BuilderImageContext } from '../../Shared/BuilderResponsiveImage'
+import { useContext } from 'react'
 import { Link } from '@inertiajs/react'
 
 import HeroSliderControls from './HeroSliderControls'
@@ -50,6 +52,8 @@ export default function ContentSliderHero({ config }: Props) {
         autoplayDelay: config.autoplay_delay,
     })
 
+    const initialCritical = useContext(BuilderImageContext)?.criticalHero === true && !slider.hasNavigated && slider.activeIndex === 0
+
     if (slideCount === 0) {
         return null
     }
@@ -89,12 +93,13 @@ export default function ContentSliderHero({ config }: Props) {
             <SlideTransition
                 activeIndex={slider.activeIndex}
                 direction={slider.direction}
-                effect={config.effect}
+                effect={initialCritical ? 'none' : config.effect}
             >
                 <ContentSlide
                     slide={activeSlide}
                     activeIndex={slider.activeIndex}
                     slideCount={slideCount}
+                    initialCritical={initialCritical}
                 />
             </SlideTransition>
 
@@ -115,10 +120,12 @@ function ContentSlide({
     slide,
     activeIndex,
     slideCount,
+    initialCritical,
 }: {
     slide: HeroSlide
     activeIndex: number
     slideCount: number
+    initialCritical: boolean
 }) {
     const alignment = alignmentClasses[slide.alignment]
 
@@ -133,7 +140,7 @@ function ContentSlide({
                 backgroundColor: slide.background_color ?? '#171717',
             }}
         >
-            <SlideBackground slide={slide} />
+            <SlideBackground slide={slide} initialCritical={initialCritical} />
 
             <div className="w-full min-w-0 max-w-3xl">
                 <div className="relative z-10 flex min-h-[420px] items-center px-6 py-16 sm:min-h-[500px] sm:px-10 sm:py-20 lg:min-h-[560px] lg:px-16">
@@ -168,14 +175,19 @@ function ContentSlide({
     )
 }
 
-function SlideBackground({ slide }: { slide: HeroSlide }) {
+function SlideBackground({ slide, initialCritical }: { slide: HeroSlide; initialCritical: boolean }) {
     if (!slide.background_image) {
         return null
     }
 
     return (
         <>
-            <img
+            <BuilderResponsiveImage
+                target={1920}
+                priority={initialCritical}
+                loading={initialCritical ? 'eager' : undefined}
+                decoding={initialCritical ? 'async' : undefined}
+                sizes="100vw"
                 src={slide.background_image}
                 alt=""
                 aria-hidden="true"

@@ -40,7 +40,7 @@
         "vite": "^7.0.7"
     },
     "dependencies": {
-        "@webservice24org/laravel-tiptap-editor": "1.0.0",
+        "@webservice24org/laravel-tiptap-editor": "1.1.0",
         "lucide-react": "^1.45.0",
         "puppeteer": "^25.17.0",
         "react-hot-toast": "^2.6.0",

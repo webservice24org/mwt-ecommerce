@@ -2,7 +2,7 @@ import ProductGalleryThumbnails from '@/Components/Frontend/Catalog/ProductDetai
 import ProductGalleryViewer from '@/Components/Frontend/Catalog/ProductDetails/ProductGalleryViewer'
 import { buildStorefrontMedia } from '@/lib/storefrontMedia'
 import type { StorefrontImage, StorefrontVideo } from '@/types/storefront'
-import { useMemo, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 
 interface ProductGalleryProps {
     images: StorefrontImage[]
@@ -10,7 +10,7 @@ interface ProductGalleryProps {
     productName: string
 }
 
-export default function ProductGallery({ images, video, productName }: ProductGalleryProps) {
+function ProductGallery({ images, video, productName }: ProductGalleryProps) {
     const media = useMemo(() => buildStorefrontMedia(images, video), [images, video])
 
     const [selectedKey, setSelectedKey] = useState<string | null>(() => media[0]?.key ?? null)
@@ -18,7 +18,7 @@ export default function ProductGallery({ images, video, productName }: ProductGa
     const selectedMedia = media.find((item) => item.key === selectedKey) ?? media[0] ?? null
 
     const selectedImagePosition =
-        selectedMedia.kind === 'image'
+        selectedMedia?.kind === 'image'
             ? media
                   .filter((item) => item.kind === 'image')
                   .findIndex((item) => item.key === selectedMedia.key) + 1
@@ -51,3 +51,5 @@ export default function ProductGallery({ images, video, productName }: ProductGa
         </section>
     )
 }
+
+export default memo(ProductGallery)

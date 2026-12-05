@@ -90,7 +90,7 @@ final class HeaderAccessibilityRegressionTest extends TestCase
 
     public function test_production_cart_keeps_dialog_semantics_and_focus_management(): void
     {
-        $source = $this->productionHeaderSource();
+        $source = $this->productionCartDrawerSource();
 
         $this->assertStringContainsString(
             'role="dialog"',
@@ -119,7 +119,7 @@ final class HeaderAccessibilityRegressionTest extends TestCase
 
         $this->assertStringContainsString(
             'cartTriggerRef.current?.focus()',
-            $source,
+            $this->productionHeaderSource(),
         );
     }
 
@@ -204,7 +204,9 @@ final class HeaderAccessibilityRegressionTest extends TestCase
 
         $this->assertStringContainsString(
             'max-h-[calc(100dvh-4rem)]',
-            $source,
+            $this->readSource(
+                'resources/js/Components/Frontend/HeaderBuilder/MobileMenuRuntime.tsx',
+            ),
         );
 
         $this->assertStringContainsString(
@@ -219,7 +221,9 @@ final class HeaderAccessibilityRegressionTest extends TestCase
 
         $this->assertStringContainsString(
             'break-words',
-            $source,
+            $this->readSource(
+                'resources/js/Components/Frontend/HeaderBuilder/MegaMenuRuntime.tsx',
+            ),
         );
     }
 
@@ -241,7 +245,7 @@ final class HeaderAccessibilityRegressionTest extends TestCase
     public function test_production_cart_uses_shared_storefront_money_formatter(): void
     {
         $source =
-            $this->productionHeaderSource();
+            $this->productionCartDrawerSource();
 
         $this->assertStringContainsString(
             "import { formatMoney } from '@/lib/money'",
@@ -490,6 +494,13 @@ final class HeaderAccessibilityRegressionTest extends TestCase
         );
     }
 
+    private function productionCartDrawerSource(): string
+    {
+        return $this->readSource(
+            'resources/js/Components/Frontend/HeaderBuilder/CartDrawerRuntime.tsx',
+        );
+    }
+
     private function previewSource(): string
     {
         return $this->readSource(
@@ -529,7 +540,7 @@ final class HeaderAccessibilityRegressionTest extends TestCase
     public function test_production_cart_keeps_accessible_promo_code_controls(): void
     {
         $source =
-            $this->productionHeaderSource();
+            $this->productionCartDrawerSource();
 
         $this->assertStringContainsString(
             'aria-labelledby="cart-promo-heading"',

@@ -1,3 +1,4 @@
+import BuilderResponsiveImage from '../../Shared/BuilderResponsiveImage'
 import { getSafeBackgroundImageUrl, type CallToActionConfig } from './call-to-action-config'
 
 interface Props {
@@ -19,7 +20,9 @@ export default function CallToActionBackground({ config }: Props) {
 
     return (
         <>
-            <img
+            <BuilderResponsiveImage
+                target={1920}
+                sizes="100vw"
                 src={imageUrl}
                 alt=""
                 aria-hidden="true"

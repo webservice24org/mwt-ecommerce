@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Domain\Catalog\Actions;
 
 use App\Domain\Catalog\Data\CreateProductImageData;
+use App\Domain\Catalog\Services\ProductImageDerivativeLifecycle;
 use App\Domain\Catalog\Services\ProductImageStorageService;
 use App\Domain\Catalog\Services\ProductMediaIntegrityService;
 use App\Models\Product;
 use App\Models\ProductImage;
-use App\Support\Cache\StorefrontCatalogCache;
-use Illuminate\Support\Facades\DB;
+use App\Support\Cache\DurableCacheEpoch;
 use Throwable;
 
 final readonly class UploadProductImageAction
@@ -18,7 +18,7 @@ final readonly class UploadProductImageAction
     public function __construct(
         private ProductImageStorageService $storage,
         private ProductMediaIntegrityService $integrity,
-        private StorefrontCatalogCache $storefrontCache,
+        private ProductImageDerivativeLifecycle $derivatives,
     ) {}
 
     /**
@@ -34,7 +34,7 @@ final readonly class UploadProductImageAction
         );
 
         try {
-            $image = DB::transaction(
+            $image = app(DurableCacheEpoch::class)->catalogMutation(
                 function () use (
                     $product,
                     $data,
@@ -111,7 +111,7 @@ final readonly class UploadProductImageAction
             throw $exception;
         }
 
-        $this->storefrontCache->invalidate();
+        $this->derivatives->afterUpload($product->id, $image->id);
 
         return $image;
     }

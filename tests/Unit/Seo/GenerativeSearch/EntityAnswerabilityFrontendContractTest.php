@@ -44,12 +44,18 @@ final class EntityAnswerabilityFrontendContractTest extends TestCase
 
     public function test_classic_page_keeps_visible_h1_and_meaningful_featured_image_label(): void
     {
-        $source = $this->source('resources/js/Pages/Frontend/Pages/Show.tsx');
+        $source = $this->source('resources/js/Pages/Frontend/Pages/ClassicShow.tsx');
         self::assertStringContainsString('aria-labelledby="storefront-page-title"', $source);
         self::assertStringContainsString('id="storefront-page-title"', $source);
         self::assertStringContainsString('alt={page.title}', $source);
-        self::assertStringContainsString('dangerouslySetInnerHTML', $source);
-        self::assertStringContainsString('<StorefrontSectionRenderer', $source);
+        $content = $this->source('resources/js/Components/Frontend/Media/EditorResponsiveContent.tsx');
+
+        self::assertStringContainsString("import EditorResponsiveContent from '@/Components/Frontend/Media/EditorResponsiveContent'", $source);
+        self::assertMatchesRegularExpression('/<EditorResponsiveContent\s+html=\{page\.content\}\s+module="classic_page"\s+owner=\{page\.id\}/', $source);
+        self::assertStringContainsString('useMemo(() => ({ __html: html }), [html])', $content);
+        self::assertStringContainsString('dangerouslySetInnerHTML={content}', $content);
+        self::assertStringNotContainsString('StorefrontSectionRenderer', $source);
+        self::assertStringContainsString('<StorefrontSectionRenderer', $this->source('resources/js/Pages/Frontend/Pages/Show.tsx'));
     }
 
     public function test_answerability_components_do_not_hide_ai_only_copy_or_invent_schema(): void

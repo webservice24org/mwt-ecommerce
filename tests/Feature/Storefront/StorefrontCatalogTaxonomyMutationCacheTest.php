@@ -30,18 +30,20 @@ use App\Models\Category;
 use App\Models\ProductAttribute;
 use App\Models\ProductVariant;
 use App\Support\Cache\StorefrontCatalogCache;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
+use Tests\Concerns\UsesCommittedCacheDatabase;
 use Tests\TestCase;
 
 final class StorefrontCatalogTaxonomyMutationCacheTest extends TestCase
 {
-    use RefreshDatabase;
+    use UsesCommittedCacheDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->setUpCommittedCacheDatabase();
 
         Cache::flush();
     }

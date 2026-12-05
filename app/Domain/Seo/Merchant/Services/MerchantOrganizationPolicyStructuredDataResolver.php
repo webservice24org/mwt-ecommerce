@@ -531,13 +531,13 @@ final readonly class MerchantOrganizationPolicyStructuredDataResolver
                     : $destinations,
 
             'shippingRate' => [
-            '@type' => 'MonetaryAmount',
+                '@type' => 'MonetaryAmount',
 
-            'value' => $this->money(
-                $amount,
-            ),
+                'value' => $this->money(
+                    $amount,
+                ),
 
-            'currency' => $currency,
+                'currency' => $currency,
             ],
         ];
 

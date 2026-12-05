@@ -1,3 +1,4 @@
+import CollectionResponsiveImage from '@/Components/Frontend/Media/CollectionResponsiveImage'
 import { useId } from 'react'
 
 import type { StorefrontSectionProps } from '@/Components/Frontend/PageBuilder/types'
@@ -111,6 +112,7 @@ interface BrandLogoProps {
         id: number
         name: string
         logo_url: string | null
+        candidates?: unknown
     }
 
     showName: boolean
@@ -124,7 +126,10 @@ function BrandLogo({ brand, showName, lightTheme }: BrandLogoProps) {
             className="group flex min-w-0 flex-col items-center justify-center gap-2 px-2 py-1 text-center"
         >
             {brand.logo_url ? (
-                <img
+                <CollectionResponsiveImage
+                    module="brand"
+                    owner={brand.id}
+                    candidates={brand.candidates}
                     src={brand.logo_url}
                     alt={showName ? '' : brand.name}
                     loading="lazy"

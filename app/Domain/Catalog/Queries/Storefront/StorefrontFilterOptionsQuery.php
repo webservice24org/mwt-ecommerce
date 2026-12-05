@@ -31,7 +31,7 @@ final readonly class StorefrontFilterOptionsQuery
         bool $includeCategories = true,
         bool $includeBrands = true,
     ): StorefrontFilterOptionsData {
-        return $this->cache->remember(
+        return $this->cache->rememberWithComputedTtl(
             StorefrontCatalogCacheKey::filterOptions(
                 categorySlug: $category?->slug,
 
@@ -52,9 +52,7 @@ final readonly class StorefrontFilterOptionsQuery
                 includeBrands: $includeBrands,
             ),
 
-            $this
-                ->cacheTtl
-                ->seconds(),
+            fn (): int => $this->cacheTtl->seconds(),
         );
     }
 
@@ -64,14 +62,17 @@ final readonly class StorefrontFilterOptionsQuery
         bool $includeCategories = true,
         bool $includeBrands = true,
     ): StorefrontFilterOptionsData {
+        $brands = $this->brands($category);
+        $categories = $includeCategories ? $this->categories() : [];
+        $attributes = $this->attributes($category);
+        $bounds = $this->priceBoundaries($category);
+
         return new StorefrontFilterOptionsData(
-            brands: $this->brands($category),
-            categories: $includeCategories
-            ? $this->categories()
-            : [],
-            attributes: $this->attributes($category),
-            minPrice: $this->minimumPrice($category),
-            maxPrice: $this->maximumPrice($category),
+            brands: $brands,
+            categories: $categories,
+            attributes: $attributes,
+            minPrice: $bounds['min'],
+            maxPrice: $bounds['max'],
         );
     }
 
@@ -289,43 +290,29 @@ final readonly class StorefrontFilterOptionsQuery
             );
     }
 
-    private function minimumPrice(
-        ?Category $category,
-    ): ?int {
-        return $this->priceBoundary(
-            category: $category,
-            minimum: true,
-        );
+    /**
+     * @return array{min: int|null, max: int|null}
+     */
+    private function priceBoundaries(?Category $category): array
+    {
+        $query = Product::query()->published();
+        $this->applyCategoryScope($query, $category);
+
+        $row = $query->selectRaw(
+            $this->priceBoundarySql('MIN').' AS min_price, '.
+            $this->priceBoundarySql('MAX').' AS max_price',
+        )->toBase()->first();
+
+        return [
+            'min' => is_numeric($row?->min_price) ? (int) $row->min_price : null,
+            'max' => is_numeric($row?->max_price) ? (int) $row->max_price : null,
+        ];
     }
 
-    private function maximumPrice(
-        ?Category $category,
-    ): ?int {
-        return $this->priceBoundary(
-            category: $category,
-            minimum: false,
-        );
-    }
-
-    private function priceBoundary(
-        ?Category $category,
-        bool $minimum,
-    ): ?int {
-        $aggregate = $minimum
-            ? 'MIN'
-            : 'MAX';
-
-        $query = Product::query()
-            ->published();
-
-        $this->applyCategoryScope(
-            $query,
-            $category,
-        );
-
-        $value = $query->selectRaw(
-            sprintf(
-                <<<'SQL'
+    private function priceBoundarySql(string $aggregate): string
+    {
+        return sprintf(
+            <<<'SQL'
 %s(
     CASE
         WHEN products.type = 'simple'
@@ -345,18 +332,11 @@ final readonly class StorefrontFilterOptionsQuery
             products.price
         )
     END
-) AS price_boundary
+)
 SQL,
-                $aggregate,
-                $aggregate,
-            ),
-        )->value(
-            'price_boundary',
+            $aggregate,
+            $aggregate,
         );
-
-        return $value !== null
-            ? (int) $value
-            : null;
     }
 
     /**

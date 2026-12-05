@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\WebsiteSettings;
 
 use App\Domain\WebsiteSettings\AdminBrandingSchema;
+use App\Domain\WebsiteSettings\BrandingImageDerivativeLifecycle;
+use App\Domain\WebsiteSettings\BrandingImageSlot;
 use App\Http\Controllers\Controller;
 use App\Models\ThemeSetting;
 use App\Support\Media\ImageStorageService;
@@ -12,6 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
@@ -32,10 +35,17 @@ final class AdminBrandingController extends Controller
             throw ValidationException::withMessages($errors);
         }
 
-        ThemeSetting::query()->updateOrCreate(
-            ['section' => AdminBrandingSchema::SECTION],
-            ['config' => $config],
-        );
+        DB::transaction(function () use ($config): void {
+            ThemeSetting::query()->updateOrCreate(
+                ['section' => AdminBrandingSchema::SECTION],
+                ['config' => $config],
+            );
+            app(BrandingImageDerivativeLifecycle::class)->afterChange(
+                BrandingImageSlot::Login,
+                BrandingImageSlot::Sidebar,
+                BrandingImageSlot::Background,
+            );
+        });
 
         return redirect()->route('admin.website-settings.theme-settings.edit')
             ->with('success', 'Admin branding saved successfully.');

@@ -86,31 +86,31 @@ final class ActionQueueReportController extends Controller
                     ->toArray(),
 
                 'options' => [
-                'sources' => array_map(
-                    static fn (
-                        ActionQueueSource $source,
-                    ): array => [
-                        'value' => $source->value,
+                    'sources' => array_map(
+                        static fn (
+                            ActionQueueSource $source,
+                        ): array => [
+                            'value' => $source->value,
 
-                        'label' => $source->label(),
-                    ],
-                    ActionQueueSource::cases(),
-                ),
+                            'label' => $source->label(),
+                        ],
+                        ActionQueueSource::cases(),
+                    ),
 
-                'severities' => array_map(
-                    static fn (
-                        ActionQueueSeverity $severity,
-                    ): array => [
-                        'value' => $severity->value,
+                    'severities' => array_map(
+                        static fn (
+                            ActionQueueSeverity $severity,
+                        ): array => [
+                            'value' => $severity->value,
 
-                        'label' => str(
-                            $severity->value,
-                        )
-                            ->headline()
-                            ->toString(),
-                    ],
-                    ActionQueueSeverity::cases(),
-                ),
+                            'label' => str(
+                                $severity->value,
+                            )
+                                ->headline()
+                                ->toString(),
+                        ],
+                        ActionQueueSeverity::cases(),
+                    ),
                 ],
             ],
         );

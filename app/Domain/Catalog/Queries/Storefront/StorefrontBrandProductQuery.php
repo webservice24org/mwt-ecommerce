@@ -37,7 +37,10 @@ final readonly class StorefrontBrandProductQuery
                 ->paginate(
                     $perPage,
                 )
-                ->withQueryString();
+                ->withQueryString()
+                ->onEachSide(1);
+
+        $candidatesByImage = $this->productData->cardCandidates($paginator->getCollection());
 
         return $paginator->through(
             fn (
@@ -46,6 +49,7 @@ final readonly class StorefrontBrandProductQuery
                 ->productData
                 ->card(
                     $product,
+                    $candidatesByImage,
                 ),
         );
     }

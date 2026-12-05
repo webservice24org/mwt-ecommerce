@@ -6,14 +6,18 @@ namespace Tests\Feature\Seo;
 
 use App\Support\Cache\StorefrontCatalogCache;
 use Illuminate\Support\Facades\Cache;
+use Tests\Concerns\UsesCommittedCacheDatabase;
 use Tests\TestCase;
 
 final class TechnicalSeoCacheInvalidationRegressionTest extends TestCase
 {
+    use UsesCommittedCacheDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();
 
+        $this->setUpCommittedCacheDatabase();
         Cache::flush();
     }
 
@@ -56,16 +60,17 @@ final class TechnicalSeoCacheInvalidationRegressionTest extends TestCase
         );
     }
 
-    public function test_catalog_cache_invalidation_is_safe_when_version_key_does_not_exist(): void
+    public function test_catalog_cache_invalidation_is_safe_after_cache_store_flush(): void
     {
         $cache = app(StorefrontCatalogCache::class);
 
         Cache::flush();
 
+        $beforeVersion = $cache->version();
         $cache->invalidate();
 
-        self::assertGreaterThanOrEqual(
-            1,
+        self::assertGreaterThan(
+            $beforeVersion,
             $cache->version(),
         );
 

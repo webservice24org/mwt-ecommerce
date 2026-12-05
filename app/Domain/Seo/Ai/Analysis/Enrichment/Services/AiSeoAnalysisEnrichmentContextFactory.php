@@ -56,20 +56,20 @@ final class AiSeoAnalysisEnrichmentContextFactory
             ),
 
             'deterministic_analysis' => [
-            'score' => $analysis
-                ->score,
+                'score' => $analysis
+                    ->score,
 
-            'grade' => $analysis
-                ->grade
-                ->value,
+                'grade' => $analysis
+                    ->grade
+                    ->value,
 
-            'breakdown' => $analysis
-                ->breakdown,
+                'breakdown' => $analysis
+                    ->breakdown,
 
-            'findings' => $this->findings(
-                $analysis
-                    ->findings,
-            ),
+                'findings' => $this->findings(
+                    $analysis
+                        ->findings,
+                ),
             ],
 
             'rules' => [

@@ -8,17 +8,23 @@ use App\Domain\Seo\Data\SeoSettingsData;
 use App\Domain\Seo\Services\SeoSettingsCache;
 use App\Domain\Seo\Services\SeoSettingsService;
 use App\Models\SeoSetting;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Cache;
+use Mockery;
+use Tests\Concerns\UsesCommittedCacheDatabase;
 use Tests\TestCase;
 
 final class SeoSettingsCacheTest extends TestCase
 {
-    use RefreshDatabase;
+    use UsesCommittedCacheDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->setUpCommittedCacheDatabase();
 
         Cache::clear();
     }
@@ -169,7 +175,7 @@ final class SeoSettingsCacheTest extends TestCase
 
         $this->assertTrue(
             Cache::has(
-                SeoSettingsCache::KEY,
+                app(SeoSettingsCache::class)->key(),
             ),
         );
     }
@@ -184,7 +190,7 @@ final class SeoSettingsCacheTest extends TestCase
             );
 
         Cache::forever(
-            SeoSettingsCache::KEY,
+            app(SeoSettingsCache::class)->key(),
             'invalid-cache-value',
         );
 
@@ -201,9 +207,101 @@ final class SeoSettingsCacheTest extends TestCase
         $this->assertInstanceOf(
             SeoSettingsData::class,
             Cache::get(
-                SeoSettingsCache::KEY,
+                app(SeoSettingsCache::class)->key(),
             ),
         );
+    }
+
+    public function test_storefront_request_reuses_typed_settings_across_cache_instances(): void
+    {
+        $this->bindRequest('GET', 'home');
+        $settings = $this->data('Request Store');
+        $repository = Mockery::mock(CacheRepository::class);
+        $key = app(SeoSettingsCache::class)->key();
+        $repository->shouldReceive('get')->once()->with($key)->andReturn($settings);
+
+        $first = new SeoSettingsCache($repository);
+        $second = new SeoSettingsCache($repository);
+        $resolver = static fn (): SeoSettingsData => throw new \LogicException('Unexpected cache miss.');
+
+        $this->assertSame($settings, $first->remember($resolver));
+        $this->assertSame($settings, $second->remember($resolver));
+    }
+
+    public function test_new_request_reads_the_shared_cache_again(): void
+    {
+        $old = $this->data('Old Store');
+        $new = $this->data('New Store');
+        $repository = Mockery::mock(CacheRepository::class);
+        $key = app(SeoSettingsCache::class)->key();
+        $repository->shouldReceive('get')->twice()->with($key)->andReturn($old, $new);
+        $cache = new SeoSettingsCache($repository);
+        $resolver = static fn (): SeoSettingsData => throw new \LogicException('Unexpected cache miss.');
+
+        $this->bindRequest('GET', 'products.index');
+        $this->assertSame($old, $cache->remember($resolver));
+        $this->assertSame($old, $cache->remember($resolver));
+
+        $this->bindRequest('GET', 'products.show');
+        $this->assertSame($new, $cache->remember($resolver));
+    }
+
+    public function test_forget_clears_current_request_memo(): void
+    {
+        $this->bindRequest('GET', 'products.show');
+        $old = $this->data('Old Store');
+        $new = $this->data('New Store');
+        $cache = new SeoSettingsCache(Cache::store());
+
+        $this->assertSame($old, $cache->remember(static fn (): SeoSettingsData => $old));
+        $this->assertSame($old, $cache->remember(static fn (): SeoSettingsData => $new));
+        $cache->forget();
+        $this->assertSame($new, $cache->remember(static fn (): SeoSettingsData => $new));
+    }
+
+    public function test_non_storefront_or_non_get_requests_do_not_memoize(): void
+    {
+        $settings = $this->data('Unmemoized Store');
+        $repository = Mockery::mock(CacheRepository::class);
+        $key = app(SeoSettingsCache::class)->key();
+        $repository->shouldReceive('get')->times(6)->with($key)->andReturn($settings);
+        $cache = new SeoSettingsCache($repository);
+        $resolver = static fn (): SeoSettingsData => throw new \LogicException('Unexpected cache miss.');
+
+        $this->bindRequest('GET', 'admin.seo.settings.edit');
+        $this->assertSame($settings, $cache->remember($resolver));
+        $this->assertSame($settings, $cache->remember($resolver));
+
+        $this->bindRequest('POST', 'home');
+        $this->assertSame($settings, $cache->remember($resolver));
+        $this->assertSame($settings, $cache->remember($resolver));
+
+        $this->app->instance('request', Request::create('/'));
+        $this->assertSame($settings, $cache->remember($resolver));
+        $this->assertSame($settings, $cache->remember($resolver));
+    }
+
+    public function test_invalid_persistent_value_is_recovered_before_request_memoization(): void
+    {
+        $this->bindRequest('GET', 'home');
+        $settings = $this->data('Recovered Store');
+        $cache = new SeoSettingsCache(Cache::store());
+        Cache::put($cache->key(), 'invalid', 60);
+
+        $this->assertSame($settings, $cache->remember(static fn (): SeoSettingsData => $settings));
+        $this->assertSame($settings, $cache->remember(
+            static fn (): SeoSettingsData => throw new \LogicException('Unexpected cache miss.'),
+        ));
+        $this->assertSame($settings, Cache::get($cache->key()));
+    }
+
+    private function bindRequest(string $method, string $name): void
+    {
+        $request = Request::create('/', $method);
+        $route = new Route([$method], '/', static fn () => null);
+        $route->name($name);
+        $request->setRouteResolver(static fn (): Route => $route);
+        $this->app->instance('request', $request);
     }
 
     /**
@@ -321,7 +419,7 @@ final class SeoSettingsCacheTest extends TestCase
 
         $this->assertTrue(
             Cache::has(
-                SeoSettingsCache::KEY,
+                app(SeoSettingsCache::class)->key(),
             ),
         );
 

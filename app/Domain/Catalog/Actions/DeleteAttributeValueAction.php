@@ -5,20 +5,15 @@ declare(strict_types=1);
 namespace App\Domain\Catalog\Actions;
 
 use App\Models\AttributeValue;
-use App\Support\Cache\StorefrontCatalogCache;
-use Illuminate\Support\Facades\DB;
+use App\Support\Cache\DurableCacheEpoch;
 use Illuminate\Validation\ValidationException;
 
 final class DeleteAttributeValueAction
 {
-    public function __construct(
-        private readonly StorefrontCatalogCache $storefrontCache,
-    ) {}
-
     public function execute(
         AttributeValue $value,
     ): void {
-        DB::transaction(
+        app(DurableCacheEpoch::class)->catalogMutation(
             static function () use ($value): void {
                 if (
                     $value
@@ -34,6 +29,5 @@ final class DeleteAttributeValueAction
             },
         );
 
-        $this->storefrontCache->invalidate();
     }
 }

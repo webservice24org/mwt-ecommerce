@@ -59,6 +59,15 @@ export default function Edit({ page, options }: Props) {
 
         form.put(route('admin.pages.update', page.id), {
             preserveScroll: true,
+            onSuccess: (response) => {
+                // The backend rewrites temporary managed image references on save.
+                // Use its canonical content rather than resubmitting expired uploads.
+                const saved = response.props.page as PageData | undefined
+                if (saved?.id === page.id) {
+                    const content = saved.content ?? ''
+                    form.setData('content', content)
+                }
+            },
         })
     }
 

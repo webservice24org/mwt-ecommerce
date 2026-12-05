@@ -267,7 +267,7 @@ final class GetSeoTechnicalHealthQueryTest extends TestCase
                 'source_snapshot' => [],
 
                 'resolved_seo' => [
-                'robots_index' => true,
+                    'robots_index' => true,
                 ],
 
                 'score' => 90,

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Catalog\Actions;
 
 use App\Models\Category;
-use App\Support\Cache\StorefrontCatalogCache;
+use App\Support\Cache\DurableCacheEpoch;
 use App\Support\Media\ImageStorageService;
 use Illuminate\Support\Facades\DB;
 
@@ -13,24 +13,21 @@ final readonly class DeleteCategoryAction
 {
     public function __construct(
         private ImageStorageService $imageStorage,
-        private StorefrontCatalogCache $storefrontCache,
     ) {}
 
     public function execute(
         Category $category,
     ): void {
-        $imagePath = $category->image_path;
+        $imagePath = app(DurableCacheEpoch::class)->catalogMutation(
+            static function () use ($category): ?string {
+                $locked = Category::query()->whereKey($category->id)->lockForUpdate()->firstOrFail();
+                $path = $locked->image_path;
+                $locked->delete();
 
-        DB::transaction(
-            function () use ($category): void {
-                $category->delete();
+                return $path;
             },
         );
 
-        $this->storefrontCache->invalidate();
-
-        $this->imageStorage->delete(
-            $imagePath,
-        );
+        DB::afterCommit(fn () => $this->imageStorage->delete($imagePath));
     }
 }

@@ -19,7 +19,7 @@ type HeaderRenderer = (props: HeaderRendererProps) => ReactNode
 
 const headerRenderers: Partial<Record<HeaderTemplateKey, HeaderRenderer>> = {
     mega_menu: ({ header, wishlist, cart }) => (
-        <MegaMenuHeader config={header.config} wishlist={wishlist} cart={cart} />
+        <MegaMenuHeader config={header.config} logoCandidates={header.logoCandidates} wishlist={wishlist} cart={cart} />
     ),
 }
 

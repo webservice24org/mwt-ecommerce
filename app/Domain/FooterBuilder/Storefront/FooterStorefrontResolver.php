@@ -8,9 +8,12 @@ use App\Domain\FooterBuilder\Enums\FooterTemplate;
 use App\Domain\FooterBuilder\Exceptions\InvalidFooterConfiguration;
 use App\Domain\FooterBuilder\Schemas\FooterConfigSchema;
 use App\Models\FooterSetting;
+use App\Support\Cache\SharedStorefrontRequest;
 
 final readonly class FooterStorefrontResolver
 {
+    private const REQUEST_KEY = 'mwt.footer.settings.request.v1';
+
     public function __construct(
         private FooterConfigSchema $schema,
     ) {}
@@ -22,6 +25,26 @@ final readonly class FooterStorefrontResolver
      * }|null
      */
     public function resolve(): ?array
+    {
+        $request = SharedStorefrontRequest::eligible();
+
+        if ($request !== null && $request->attributes->has(self::REQUEST_KEY)) {
+            /** @var array{template: string, config: array<string, mixed>}|null $memoized */
+            $memoized = $request->attributes->get(self::REQUEST_KEY);
+
+            return $memoized;
+        }
+
+        $resolved = $this->resolveFresh();
+        $request?->attributes->set(self::REQUEST_KEY, $resolved);
+
+        return $resolved;
+    }
+
+    /**
+     * @return array{template: string, config: array<string, mixed>}|null
+     */
+    private function resolveFresh(): ?array
     {
         $footer =
             FooterSetting::query()

@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { useProductCardTheme } from '@/lib/useProductCardTheme'
 import ProductCardPurchaseActions from '@/Components/Frontend/Catalog/ProductCardPurchaseActions'
 import ProductImage from '@/Components/Frontend/Catalog/ProductImage'
@@ -10,12 +11,16 @@ interface ProductCardProps {
     product: ProductCardData
     showPrice?: boolean
     showBadges?: boolean
+    prioritizeImage?: boolean
+    deferMedia?: boolean
 }
 
-export default function ProductCard({
+function ProductCard({
     product,
     showPrice = true,
     showBadges = true,
+    prioritizeImage = false,
+    deferMedia = false,
 }: ProductCardProps) {
     const theme = useProductCardTheme()
     const productUrl = `/products/${product.slug}`
@@ -26,11 +31,12 @@ export default function ProductCard({
                 <Link
                     href={productUrl}
                     className="relative block min-w-0 overflow-hidden focus-visible:outline-none"
-                    aria-label={`View ${product.name}`}
+                    aria-label={`View ${product.name}${showBadges && product.is_featured ? ' — Featured' : ''}`}
                 >
-                    <div className="aspect-square overflow-hidden bg-neutral-100">
+                    <div className={`aspect-square overflow-hidden bg-neutral-100${deferMedia && !prioritizeImage ? ' mwt-deferred-card-media' : ''}`}>
                         <ProductImage
                             image={product.image}
+                            listingPriority={prioritizeImage}
                             alt={product.name}
                             className="h-full w-full transition duration-300 group-hover:scale-[1.02]"
                             sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
@@ -88,3 +94,5 @@ export default function ProductCard({
         </article>
     )
 }
+
+export default memo(ProductCard)

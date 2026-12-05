@@ -1,5 +1,7 @@
 import { Link } from '@inertiajs/react'
-import type { FormEvent, ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import LazyProductDescriptionEditor from '@/Components/Admin/Catalog/LazyProductDescriptionEditor'
+import { classicEditorBlockReason, uploadClassicPageImage } from './classicEditorSubmission'
 import SeoFormSection from '@/Components/Admin/Seo/SeoFormSection'
 
 import type {
@@ -32,10 +34,80 @@ export default function PageForm({
     onChange,
     onSubmit,
 }: Props) {
+    const formRef = useRef<HTMLFormElement>(null)
+    const pendingUploads = useRef(0)
+    const [uploadCount, setUploadCount] = useState(0)
+    const [editorError, setEditorError] = useState('')
+    const [editorReady, setEditorReady] = useState(false)
+
+    const upload = useCallback(async (file: File) => {
+        pendingUploads.current++
+        setUploadCount(pendingUploads.current)
+        try {
+            return await uploadClassicPageImage(file, route('admin.pages.classic-media.store'))
+        } finally {
+            pendingUploads.current--
+            setUploadCount(pendingUploads.current)
+        }
+    }, [])
+
+    useEffect(() => {
+        const element = formRef.current
+        if (!element) return
+        const sync = () => setEditorReady(classicEditorBlockReason(element, 0) === null)
+        const observer = new MutationObserver(sync)
+        observer.observe(element, {
+            subtree: true,
+            childList: true,
+            attributes: true,
+            attributeFilter: ['data-product-editor-state', 'data-editor-mode', 'contenteditable'],
+        })
+        sync()
+        return () => observer.disconnect()
+    }, [data.content_mode])
+
+    useEffect(() => {
+        const element = formRef.current
+        if (!element) return
+        element.inert = processing
+        return () => { element.inert = false }
+    }, [processing])
+
+    const changeMode = (value: PageContentMode) => {
+        if (processing || value === data.content_mode) return
+        if (data.content_mode === 'classic' && formRef.current) {
+            // A loading or failed editor may be left without changing its stored HTML.
+            const reason = classicEditorBlockReason(formRef.current, pendingUploads.current, true)
+            if (reason) {
+                setEditorError(reason)
+                return
+            }
+        }
+        setEditorError('')
+        onChange('content_mode', value)
+    }
+
+    const submit = (event: FormEvent<HTMLFormElement>) => {
+        if (processing) {
+            event.preventDefault()
+            return
+        }
+        if (data.content_mode === 'classic') {
+            const reason = classicEditorBlockReason(event.currentTarget, pendingUploads.current)
+            if (reason) {
+                event.preventDefault()
+                setEditorError(reason)
+                return
+            }
+        }
+        setEditorError('')
+        onSubmit(event)
+    }
+
     return (
-        <form onSubmit={onSubmit} className="space-y-6">
+        <form ref={formRef} onSubmit={submit} className="space-y-6">
             <div className="grid gap-6 lg:grid-cols-3">
-                <div className="space-y-6 lg:col-span-2">
+                <div className="min-w-0 space-y-6 lg:col-span-2">
                     <section className={sectionClass}>
                         <h2 className="mb-5 text-lg font-semibold text-neutral-900 dark:text-neutral-100">
                             Page Details
@@ -109,7 +181,7 @@ export default function PageForm({
                                             name="content_mode"
                                             value={value}
                                             checked={selected}
-                                            onChange={() => onChange('content_mode', value)}
+                                            onChange={() => changeMode(value)}
                                             className="sr-only"
                                         />
 
@@ -157,6 +229,7 @@ export default function PageForm({
                             content={data.content}
                             featuredImage={featuredImage}
                             error={errors.content}
+                            onImageUpload={upload}
                             onChange={(value) => onChange('content', value)}
                         />
                     ) : (
@@ -329,9 +402,11 @@ export default function PageForm({
                         </p>
                     </section>
 
+                    {editorError && <p role="alert" className="text-sm text-red-600">{editorError}</p>}
+                    {uploadCount > 0 && <p role="status" className="text-sm text-neutral-500">Uploading page image...</p>}
                     <button
                         type="submit"
-                        disabled={processing}
+                        disabled={processing || uploadCount > 0 || (data.content_mode === 'classic' && !editorReady)}
                         className="w-full rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-300"
                     >
                         {processing ? 'Saving...' : submitLabel}
@@ -512,9 +587,10 @@ interface ClassicEditorProps {
     featuredImage: string | null
     error?: string
     onChange: (value: string) => void
+    onImageUpload: (file: File) => ReturnType<typeof uploadClassicPageImage>
 }
 
-function ClassicEditor({ content, featuredImage, error, onChange }: ClassicEditorProps) {
+function ClassicEditor({ content, featuredImage, error, onChange, onImageUpload }: ClassicEditorProps) {
     return (
         <section className={sectionClass}>
             <div className="mb-5">
@@ -530,16 +606,18 @@ function ClassicEditor({ content, featuredImage, error, onChange }: ClassicEdito
             <div className="space-y-6">
                 <Field
                     label="Content"
-                    hint="A rich-text editor can replace this field later without changing the page content contract."
+                    hint="Add formatted content, images, tables and videos. Return to Visual mode before saving HTML code changes."
                     error={error}
                 >
-                    <textarea
-                        value={content}
-                        onChange={(event) => onChange(event.target.value)}
-                        rows={14}
-                        className={inputClass}
-                        placeholder="Write your page content..."
-                    />
+                    <div className="mw-classic-page-editor mw-product-editor min-w-0" role="group" aria-label="Classic page content">
+                        <LazyProductDescriptionEditor
+                            value={content}
+                            onChange={onChange}
+                            minHeight={420}
+                            imageUploadUrl={route('admin.pages.classic-media.store')}
+                            onImageUpload={onImageUpload}
+                        />
+                    </div>
                 </Field>
 
                 <div>

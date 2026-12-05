@@ -1,3 +1,4 @@
+import BuilderResponsiveImage from '../../Shared/BuilderResponsiveImage'
 import { useId } from 'react'
 
 import {
@@ -20,7 +21,9 @@ export default function ImageBanner({ config }: Props) {
             <div className="relative isolate overflow-hidden rounded-xl bg-neutral-900 text-white sm:rounded-2xl">
                 {config.image && (
                     <>
-                        <img
+                        <BuilderResponsiveImage
+                            target={1920}
+                            sizes="100vw"
                             src={config.image}
                             alt=""
                             loading="lazy"

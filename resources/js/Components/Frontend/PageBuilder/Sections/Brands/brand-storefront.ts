@@ -38,6 +38,7 @@ export interface StorefrontBrand {
     slug: string
     description: string | null
     logo_url: string | null
+    candidates?: unknown
     product_count: number
 }
 
@@ -121,6 +122,8 @@ export function readBrandSectionData(value: unknown): StorefrontBrand[] {
             description: readNullableString(item.description),
 
             logo_url: readNullableString(item.logo_url),
+
+            ...(Array.isArray(item.candidates) ? { candidates: item.candidates } : {}),
 
             product_count: readNonNegativeInteger(item.product_count),
         })

@@ -248,33 +248,33 @@ final class AiSeoAnalysisEnrichmentValidatorTest extends TestCase
             'rules' => [],
 
             'findings' => [
-            [
-                'id' => 'missing_resolved_description',
+                [
+                    'id' => 'missing_resolved_description',
 
-                'category' => 'search_metadata',
+                    'category' => 'search_metadata',
 
-                'severity' => 'critical',
+                    'severity' => 'critical',
 
-                'title' => 'Description missing',
+                    'title' => 'Description missing',
 
-                'message' => 'Resolved description is missing.',
+                    'message' => 'Resolved description is missing.',
 
-                'recommendation' => 'Add a factual description.',
-            ],
+                    'recommendation' => 'Add a factual description.',
+                ],
 
-            [
-                'id' => 'social_image_missing',
+                [
+                    'id' => 'social_image_missing',
 
-                'category' => 'social_coverage',
+                    'category' => 'social_coverage',
 
-                'severity' => 'info',
+                    'severity' => 'info',
 
-                'title' => 'Social image missing',
+                    'title' => 'Social image missing',
 
-                'message' => 'Social image is missing.',
+                    'message' => 'Social image is missing.',
 
-                'recommendation' => 'Configure an accurate social image.',
-            ],
+                    'recommendation' => 'Configure an accurate social image.',
+                ],
             ],
         ]);
 

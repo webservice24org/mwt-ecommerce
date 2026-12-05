@@ -15,7 +15,7 @@ final class StorefrontSeoPayloadTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_product_detail_exposes_public_seo_fields(): void
+    public function test_product_detail_exposes_resolved_seo_without_duplicate_metadata(): void
     {
         $product = Product::factory()->create([
             'slug' => 'seo-product',
@@ -30,21 +30,19 @@ final class StorefrontSeoPayloadTest extends TestCase
             ->assertInertia(
                 fn (Assert $page) => $page
                     ->component('Frontend/Products/Show')
-                    ->where(
-                        'product.meta_title',
-                        'SEO Product Title',
-                    )
-                    ->where(
-                        'product.meta_description',
-                        'SEO Product Description',
-                    ),
+                    ->missing('product.meta_title')
+                    ->missing('product.meta_description')
+                    ->where('seo.title', static fn (string $title): bool => str_contains($title, 'SEO Product Title'))
+                    ->where('seo.description', 'SEO Product Description'),
             );
     }
 
-    public function test_product_detail_supports_null_optional_seo_fields(): void
+    public function test_product_detail_resolves_seo_fallback_without_duplicate_metadata(): void
     {
         $product = Product::factory()->create([
             'slug' => 'seo-fallback-product',
+            'name' => 'SEO Fallback Product',
+            'short_description' => 'Complete fallback description.',
             'status' => ProductStatus::Published,
             'published_at' => now()->subMinute(),
             'meta_title' => null,
@@ -55,14 +53,10 @@ final class StorefrontSeoPayloadTest extends TestCase
             ->assertOk()
             ->assertInertia(
                 fn (Assert $page) => $page
-                    ->where(
-                        'product.meta_title',
-                        null,
-                    )
-                    ->where(
-                        'product.meta_description',
-                        null,
-                    ),
+                    ->missing('product.meta_title')
+                    ->missing('product.meta_description')
+                    ->where('seo.title', static fn (string $title): bool => str_contains($title, 'SEO Fallback Product'))
+                    ->where('seo.description', 'Complete fallback description.'),
             );
     }
 

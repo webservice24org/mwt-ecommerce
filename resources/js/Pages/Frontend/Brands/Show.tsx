@@ -1,3 +1,4 @@
+import CatalogDetailImage from '@/Components/Frontend/Media/CatalogDetailImage'
 import ProductGrid from '@/Components/Frontend/Catalog/ProductGrid'
 import ProductListingHeader from '@/Components/Frontend/Catalog/ProductListingHeader'
 import ProductPagination from '@/Components/Frontend/Catalog/ProductPagination'
@@ -92,15 +93,16 @@ export default function Show({
 
                 {brand.logo_url && (
                     <div className="mt-6 flex min-h-36 items-center justify-center overflow-hidden rounded-xl border border-neutral-200 bg-white p-6">
-                        <img
+                        <CatalogDetailImage
+                            module="brand"
+                            owner={brand.id}
+                            candidates={brand.candidates}
                             src={
                                 brand.logo_url
                             }
                             alt={
                                 brand.name
                             }
-                            loading="eager"
-                            decoding="async"
                             className="max-h-28 max-w-full object-contain"
                         />
                     </div>

@@ -146,11 +146,11 @@ interface FilterSectionProps {
 
 function FilterSection({ title, children }: FilterSectionProps) {
     return (
-        <section className="min-w-0">
-            <h3 className="mb-3 break-words text-sm font-semibold text-neutral-900">{title}</h3>
+        <fieldset className="min-w-0">
+            <legend className="mb-3 break-words text-sm font-semibold text-neutral-900">{title}</legend>
 
             {children}
-        </section>
+        </fieldset>
     )
 }
 

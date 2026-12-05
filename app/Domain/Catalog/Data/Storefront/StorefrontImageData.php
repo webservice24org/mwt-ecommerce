@@ -6,12 +6,14 @@ namespace App\Domain\Catalog\Data\Storefront;
 
 final readonly class StorefrontImageData
 {
+    /** @param  list<array{url: string, width: int, height: int, profile: string}>  $candidates */
     public function __construct(
         public int $id,
         public string $url,
         public ?string $alt,
         public ?int $width,
         public ?int $height,
+        public array $candidates = [],
     ) {}
 
     /**
@@ -20,7 +22,8 @@ final readonly class StorefrontImageData
      *     url: string,
      *     alt: string|null,
      *     width: int|null,
-     *     height: int|null
+     *     height: int|null,
+     *     candidates?: list<array{url: string, width: int, height: int, profile: string}>
      * }
      */
     public function toArray(): array
@@ -31,6 +34,7 @@ final readonly class StorefrontImageData
             'alt' => $this->alt,
             'width' => $this->width,
             'height' => $this->height,
+            ...($this->candidates === [] ? [] : ['candidates' => $this->candidates]),
         ];
     }
 }

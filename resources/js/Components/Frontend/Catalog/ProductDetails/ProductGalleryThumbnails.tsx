@@ -1,3 +1,6 @@
+import { memo, useMemo } from 'react'
+import ResponsiveImage from '@/Components/Frontend/Media/ResponsiveImage'
+import { productImageCandidates } from '@/Components/Frontend/Media/product-image-candidates'
 import type { StorefrontMedia } from '@/types/storefront-media'
 import { Play } from 'lucide-react'
 
@@ -8,12 +11,14 @@ interface ProductGalleryThumbnailsProps {
     onSelect: (key: string) => void
 }
 
-export default function ProductGalleryThumbnails({
+function ProductGalleryThumbnails({
     media,
     selectedKey,
     productName,
     onSelect,
 }: ProductGalleryThumbnailsProps) {
+    const candidatesByIndex = useMemo(() => media.map(item => item.kind === 'image' ? productImageCandidates(item.image, 320) : []), [media])
+
     return (
         <div
             className="flex w-full min-w-0 max-w-full gap-3 overflow-x-auto overscroll-x-contain pb-2"
@@ -22,6 +27,7 @@ export default function ProductGalleryThumbnails({
         >
             {media.map((item, index) => {
                 const selected = item.key === selectedKey
+                const candidates = candidatesByIndex[index]
 
                 return (
                     <button
@@ -43,13 +49,27 @@ export default function ProductGalleryThumbnails({
                         ].join(' ')}
                     >
                         {item.kind === 'image' ? (
-                            <img
-                                src={item.image.url}
-                                alt=""
-                                loading="lazy"
-                                decoding="async"
-                                className="h-full w-full object-cover"
-                            />
+                            candidates.length > 0 ? (
+                                <ResponsiveImage
+                                    src={item.image.url}
+                                    alt=""
+                                    width={item.image.width}
+                                    height={item.image.height}
+                                    candidates={candidates}
+                                    sizes="80px"
+                                    className="h-full w-full object-cover"
+                                    pictureClassName="block h-full w-full"
+                                    placeholderClassName="h-full w-full bg-neutral-100"
+                                />
+                            ) : (
+                                <img
+                                    src={item.image.url}
+                                    alt=""
+                                    loading="lazy"
+                                    decoding="async"
+                                    className="h-full w-full object-cover"
+                                />
+                            )
                         ) : (
                             <span className="flex h-full w-full items-center justify-center">
                                 <Play className="size-6" aria-hidden="true" />
@@ -61,3 +81,5 @@ export default function ProductGalleryThumbnails({
         </div>
     )
 }
+
+export default memo(ProductGalleryThumbnails)

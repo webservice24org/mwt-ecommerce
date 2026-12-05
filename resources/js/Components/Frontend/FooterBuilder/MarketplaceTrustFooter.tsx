@@ -1,3 +1,4 @@
+import type { StorefrontDerivativeCandidate } from '@/Components/Frontend/Media/responsive-image'
 import BrandLogoImage from '@/Components/Frontend/BrandLogoImage'
 import { builderStyleProps } from '@/lib/builderStyle'
 import { BadgeCheck } from 'lucide-react'
@@ -17,9 +18,10 @@ import type { FooterConfig } from '@/types/footer-builder'
 
 interface Props {
     config: FooterConfig
+    logoCandidates?: StorefrontDerivativeCandidate[]
 }
 
-export default function MarketplaceTrustFooter({ config }: Props) {
+export default function MarketplaceTrustFooter({ config, logoCandidates }: Props) {
     const brand = readFooterBrand(config)
 
     const copyright = readFooterCopyright(config)
@@ -89,7 +91,7 @@ export default function MarketplaceTrustFooter({ config }: Props) {
 
             <div {...builderStyleProps(config.style, 'main')} className="w-full min-w-0 max-w-full bg-neutral-900">
                 <div className="mx-auto w-full min-w-0 max-w-7xl space-y-9 px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
-                    {brand.display_mode && (brand.display_mode === 'logo' && brand.logo_url ? (<BrandLogoImage key={brand.logo_url} url={brand.logo_url} name={brandName} className="h-14 w-auto max-w-full object-contain object-left sm:h-16" />) : (<h2 className="text-2xl font-black text-white break-words">{brandName}</h2>))}
+                    {brand.display_mode && (brand.display_mode === 'logo' && brand.logo_url ? (<BrandLogoImage slot="footer" candidates={logoCandidates} key={brand.logo_url} url={brand.logo_url} name={brandName} className="h-14 w-auto max-w-full object-contain object-left sm:h-16" />) : (<h2 className="text-2xl font-black text-white break-words">{brandName}</h2>))}
                 {popularLinks.length > 0 && (
                         <nav
                             aria-label="Popular searches and categories"

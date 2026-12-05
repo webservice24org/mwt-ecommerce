@@ -1,3 +1,5 @@
+import type { ImageDimensions } from '@/Components/Frontend/Media/editor-image-dimensions'
+import CatalogDetailImage from '@/Components/Frontend/Media/CatalogDetailImage'
 import ProductGrid from '@/Components/Frontend/Catalog/ProductGrid'
 import ProductListingHeader from '@/Components/Frontend/Catalog/ProductListingHeader'
 import ProductPagination from '@/Components/Frontend/Catalog/ProductPagination'
@@ -27,6 +29,7 @@ import type {
 
 interface Props {
     category: StorefrontCategoryDetail
+    categoryImageDimensions?: ImageDimensions | null
     products: PaginatedStorefrontProducts
     filters: StorefrontProductFilters
     filterOptions: StorefrontFilterOptions
@@ -38,6 +41,7 @@ interface Props {
 
 export default function Show({
     category,
+    categoryImageDimensions,
     products,
     filters,
     filterOptions,
@@ -104,15 +108,17 @@ export default function Show({
                  * SEO metadata anymore.
                  */}
                 {category.image_url && (
-                    <div className="mb-8 mt-5 overflow-hidden rounded-xl bg-neutral-100">
-                        <img
+                    <div className="mb-8 mt-5 overflow-hidden rounded-xl bg-neutral-100" data-mwt-category-banner>
+                        <CatalogDetailImage
+                            module="category"
+                            owner={category.id}
+                            candidates={category.candidates}
+                            dimensions={categoryImageDimensions}
                             src={
                                 category.image_url
                             }
                             alt={`${category.name} category`}
-                            loading="eager"
-                            decoding="async"
-                            className="max-h-80 w-full object-cover"
+                            className="h-auto max-h-80 w-full object-cover"
                         />
                     </div>
                 )}
@@ -218,6 +224,7 @@ export default function Show({
                         0 ? (
                             <>
                                 <ProductGrid
+                                    prioritizeFirstImage={!category.image_url}
                                     products={
                                         products.data
                                     }

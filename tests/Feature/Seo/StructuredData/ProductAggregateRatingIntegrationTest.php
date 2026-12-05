@@ -13,6 +13,7 @@ use App\Models\ProductReview;
 use App\Models\ProductVariant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -266,6 +267,48 @@ final class ProductAggregateRatingIntegrationTest extends TestCase
                     null,
                 ),
             );
+    }
+
+    public function test_public_and_seo_precision_share_one_approved_review_aggregate(): void
+    {
+        $product = $this->simpleProduct(slug: 'shared-rated-product');
+        $other = $this->simpleProduct(slug: 'other-rated-product');
+
+        foreach ([5, 5, 4] as $rating) {
+            $this->review($product, $rating, ProductReviewStatus::Approved);
+        }
+        $this->review($product, 1, ProductReviewStatus::Pending);
+        $this->review($product, 1, ProductReviewStatus::Rejected);
+        $this->review($other, 1, ProductReviewStatus::Approved);
+
+        $connection = DB::connection();
+        $connection->flushQueryLog();
+        $connection->enableQueryLog();
+
+        try {
+            $response = $this->get('/products/'.$product->slug);
+            $aggregates = array_values(array_filter(
+                $connection->getQueryLog(),
+                static fn (array $entry): bool => str_contains(strtolower($entry['query']), 'product_reviews')
+                    && preg_match('/avg\s*\(/i', $entry['query']) === 1,
+            ));
+        } finally {
+            $connection->disableQueryLog();
+            $connection->flushQueryLog();
+        }
+
+        $this->assertCount(1, $aggregates);
+        $this->assertStringContainsString('rating_5', $aggregates[0]['query']);
+        $response->assertOk()->assertInertia(
+            fn (Assert $page) => $page
+                ->where('reviews.summary.average_rating', 4.7)
+                ->where('reviews.summary.review_count', 3)
+                ->where('reviews.reviews.total', 3)
+                ->where('structuredData.@graph.1.aggregateRating.ratingValue', 4.67)
+                ->where('structuredData.@graph.1.aggregateRating.reviewCount', 3)
+                ->missing('reviews.aggregate')
+                ->missing('reviews.page'),
+        );
     }
 
     private function simpleProduct(

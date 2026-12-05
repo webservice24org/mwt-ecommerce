@@ -5,14 +5,15 @@ declare(strict_types=1);
 namespace App\Domain\Catalog\Actions;
 
 use App\Domain\Catalog\Data\CreateBrandData;
+use App\Domain\Catalog\Services\CatalogImageDerivativeLifecycle;
+use App\Domain\Catalog\Services\CatalogImageOwner;
 use App\Domain\Seo\Data\EntitySeoData;
 use App\Domain\Seo\Repositories\EntitySeoRepository;
 use App\Models\Brand;
-use App\Support\Cache\StorefrontCatalogCache;
+use App\Support\Cache\DurableCacheEpoch;
 use App\Support\Media\ImageStorageService;
 use App\Support\Slugs\UniqueSlugGenerator;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
 use Throwable;
 
 final readonly class CreateBrandAction
@@ -20,7 +21,6 @@ final readonly class CreateBrandAction
     public function __construct(
         private UniqueSlugGenerator $slugGenerator,
         private ImageStorageService $imageStorage,
-        private StorefrontCatalogCache $storefrontCache,
         private EntitySeoRepository $seoRepository,
     ) {}
 
@@ -39,7 +39,7 @@ final readonly class CreateBrandAction
                 );
             }
 
-            $brand = DB::transaction(
+            $brand = app(DurableCacheEpoch::class)->catalogMutation(
                 function () use ($data, $logoPath, $seo): Brand {
                     $slug = $this->slugGenerator->generate(
                         table: 'brands',
@@ -86,7 +86,9 @@ final readonly class CreateBrandAction
             throw $exception;
         }
 
-        $this->storefrontCache->invalidate();
+        if ($brand->logo_path !== null) {
+            app(CatalogImageDerivativeLifecycle::class)->afterChange(CatalogImageOwner::Brand, $brand->id);
+        }
 
         return $brand;
     }

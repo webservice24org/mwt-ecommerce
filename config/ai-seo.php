@@ -28,35 +28,35 @@ return [
     ),
 
     'openai' => [
-    'api_key' => (string) env(
-        'OPENAI_API_KEY',
-        '',
-    ),
+        'api_key' => (string) env(
+            'OPENAI_API_KEY',
+            '',
+        ),
 
-    'base_url' => (string) env(
-        'AI_SEO_OPENAI_BASE_URL',
-        'https://api.openai.com/v1',
-    ),
+        'base_url' => (string) env(
+            'AI_SEO_OPENAI_BASE_URL',
+            'https://api.openai.com/v1',
+        ),
 
-    /*
+        /*
          * Keep the model configurable.
          *
          * H.3 uses a cost-conscious default suitable for
          * short structured metadata generation.
          */
-    'model' => (string) env(
-        'AI_SEO_OPENAI_MODEL',
-        'gpt-6-luna',
-    ),
+        'model' => (string) env(
+            'AI_SEO_OPENAI_MODEL',
+            'gpt-6-luna',
+        ),
 
-    'timeout_seconds' => (int) env(
-        'AI_SEO_OPENAI_TIMEOUT',
-        30,
-    ),
+        'timeout_seconds' => (int) env(
+            'AI_SEO_OPENAI_TIMEOUT',
+            30,
+        ),
 
-    'max_output_tokens' => (int) env(
-        'AI_SEO_OPENAI_MAX_OUTPUT_TOKENS',
-        1200,
-    ),
+        'max_output_tokens' => (int) env(
+            'AI_SEO_OPENAI_MAX_OUTPUT_TOKENS',
+            1200,
+        ),
     ],
 ];

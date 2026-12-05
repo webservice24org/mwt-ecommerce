@@ -1,3 +1,5 @@
+import BuilderResponsiveImage, { BuilderImageContext } from '../../Shared/BuilderResponsiveImage'
+import { useContext } from 'react'
 import type { ReactNode } from 'react'
 
 import HeroSliderControls from './HeroSliderControls'
@@ -32,6 +34,8 @@ export default function ImageSliderHero({ config }: Props) {
         autoplayDelay: config.autoplay_delay,
     })
 
+    const initialCritical = useContext(BuilderImageContext)?.criticalHero === true && !slider.hasNavigated && slider.activeIndex === 0
+
     if (slideCount === 0) {
         return null
     }
@@ -47,7 +51,7 @@ export default function ImageSliderHero({ config }: Props) {
             data-storefront-section="hero"
             data-hero-template="image_slider"
             data-hero-effect={config.effect}
-            className="relative isolate min-w-0 overflow-hidden bg-neutral-950"
+            className="relative isolate min-w-0 overflow-hidden bg-transparent sm:bg-neutral-950"
             onMouseEnter={slider.pause}
             onMouseLeave={slider.resume}
             onFocusCapture={slider.pause}
@@ -68,12 +72,13 @@ export default function ImageSliderHero({ config }: Props) {
             <SlideTransition
                 activeIndex={slider.activeIndex}
                 direction={slider.direction}
-                effect={config.effect}
+                effect={initialCritical ? 'none' : config.effect}
             >
                 <ImageSlide
                     slide={activeSlide}
                     activeIndex={slider.activeIndex}
                     slideCount={slideCount}
+                    initialCritical={initialCritical}
                 />
             </SlideTransition>
 
@@ -94,13 +99,15 @@ function ImageSlide({
     slide,
     activeIndex,
     slideCount,
+    initialCritical,
 }: {
     slide: ImageHeroSlide
     activeIndex: number
     slideCount: number
+    initialCritical: boolean
 }) {
     const image = (
-        <img src={slide.image} alt={slide.alt ?? ''} className="block h-full w-full object-cover" />
+        <BuilderResponsiveImage target={1920} sizes="100vw" priority={initialCritical} loading={initialCritical ? 'eager' : undefined} decoding={initialCritical ? 'async' : undefined} src={slide.image} alt={slide.alt ?? ''} className="block h-full w-full object-contain sm:object-cover" />
     )
 
     return (
@@ -108,7 +115,7 @@ function ImageSlide({
             role="group"
             aria-roledescription="slide"
             aria-label={`${activeIndex + 1} of ${slideCount}`}
-            className="relative h-[320px] overflow-hidden sm:h-[420px] md:h-[500px] lg:h-[560px]"
+            className="relative aspect-video w-full overflow-hidden sm:aspect-auto sm:h-[420px] md:h-[500px] lg:h-[560px]"
         >
             {slide.url ? <SlideLink url={slide.url}>{image}</SlideLink> : image}
         </div>

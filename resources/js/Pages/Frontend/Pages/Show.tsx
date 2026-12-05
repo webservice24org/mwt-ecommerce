@@ -1,3 +1,5 @@
+import { prepareStorefrontSectionFamilies } from '@/Components/Frontend/PageBuilder/optionalSectionFamilies'
+
 import StorefrontPageLayout from '@/Components/Frontend/PageBuilder/StorefrontPageLayout'
 import StorefrontSectionRenderer from '@/Components/Frontend/PageBuilder/StorefrontSectionRenderer'
 import StorefrontBreadcrumbs from '@/Components/Frontend/Navigation/StorefrontBreadcrumbs'
@@ -20,8 +22,11 @@ import type {
     StorefrontPage,
 } from '@/types/storefront-page'
 
+import type { BuilderImageMap } from '@/Components/Frontend/PageBuilder/Shared/builder-image-candidates'
+
 interface Props {
     page: StorefrontPage
+    builderImageCandidates?: BuilderImageMap
     seo: ResolvedSeo
     breadcrumbStructuredData:
         | StructuredDataDocument
@@ -30,12 +35,19 @@ interface Props {
 
 interface BuilderPageProps {
     page: StorefrontPage
+    imageCandidates?: BuilderImageMap
+}
+
+export function prepareInitialStorefrontPage(props: unknown): Promise<void> {
+    const page = (props as { page?: { sections?: unknown } } | null)?.page
+    return prepareStorefrontSectionFamilies(page?.sections)
 }
 
 export default function Show({
     page,
     seo,
     breadcrumbStructuredData,
+    builderImageCandidates,
 }: Props) {
     const breadcrumbs:
         StorefrontBreadcrumbItem[] = [
@@ -86,82 +98,19 @@ export default function Show({
                         page.layout
                     }
                 >
-                    {page.content_mode ===
-                    'classic' ? (
-                        <ClassicPage
-                            page={
-                                page
-                            }
-                            constrained={
-                                page.layout ===
-                                'full_width'
-                            }
-                        />
-                    ) : (
-                        <BuilderPage
-                            page={
-                                page
-                            }
-                        />
-                    )}
+                    <BuilderPage
+                        imageCandidates={builderImageCandidates}
+                        page={page}
+                    />
                 </StorefrontPageLayout>
             </main>
         </FrontendLayout>
     )
 }
 
-interface PageBodyProps {
-    page: StorefrontPage
-    constrained: boolean
-}
-
-function ClassicPage({
-    page,
-    constrained,
-}: PageBodyProps) {
-    return (
-        <article
-            aria-labelledby="storefront-page-title"
-            className={
-                constrained
-                    ? 'mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8'
-                    : 'w-full min-w-0 py-6'
-            }
-        >
-            <header className="mb-8">
-                <h1
-                    id="storefront-page-title"
-                    className="text-3xl font-bold tracking-tight sm:text-4xl"
-                >
-                    {page.title}
-                </h1>
-            </header>
-
-            {page.featured_image && (
-                <img
-                    src={
-                        page.featured_image
-                    }
-                    alt={page.title}
-                    className="mb-8 h-auto w-full rounded-xl object-cover"
-                />
-            )}
-
-            {page.content && (
-                <div
-                    className="prose max-w-none dark:prose-invert"
-                    dangerouslySetInnerHTML={{
-                        __html:
-                            page.content,
-                    }}
-                />
-            )}
-        </article>
-    )
-}
-
 function BuilderPage({
     page,
+    imageCandidates,
 }: BuilderPageProps) {
     if (
         page.sections.length ===
@@ -183,6 +132,7 @@ function BuilderPage({
             {page.sections.map(
                 (
                     section,
+                    index,
                 ) => (
                     <StorefrontSectionRenderer
                         key={
@@ -191,6 +141,8 @@ function BuilderPage({
                         section={
                             section
                         }
+                        imageCandidates={imageCandidates?.[section.id]}
+                        criticalHero={index === 0 && section.type === 'hero'}
                     />
                 ),
             )}

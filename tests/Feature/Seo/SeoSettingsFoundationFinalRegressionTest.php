@@ -9,19 +9,21 @@ use App\Domain\Seo\Services\SeoSettingsCache;
 use App\Domain\Seo\Services\SeoSettingsService;
 use App\Models\Admin;
 use App\Models\SeoSetting;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\UsesCommittedCacheDatabase;
 use Tests\TestCase;
 
 final class SeoSettingsFoundationFinalRegressionTest extends TestCase
 {
-    use RefreshDatabase;
+    use UsesCommittedCacheDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->setUpCommittedCacheDatabase();
 
         Cache::clear();
     }
@@ -287,7 +289,7 @@ final class SeoSettingsFoundationFinalRegressionTest extends TestCase
 
         $this->assertTrue(
             Cache::has(
-                SeoSettingsCache::KEY,
+                app(SeoSettingsCache::class)->key(),
             ),
         );
 
@@ -325,7 +327,7 @@ final class SeoSettingsFoundationFinalRegressionTest extends TestCase
                 ->create();
 
         Cache::forever(
-            SeoSettingsCache::KEY,
+            app(SeoSettingsCache::class)->key(),
             $this->settingsData(
                 siteName: 'Stale Cached Store',
             ),
@@ -333,7 +335,7 @@ final class SeoSettingsFoundationFinalRegressionTest extends TestCase
 
         $this->assertTrue(
             Cache::has(
-                SeoSettingsCache::KEY,
+                app(SeoSettingsCache::class)->key(),
             ),
         );
 
@@ -352,7 +354,7 @@ final class SeoSettingsFoundationFinalRegressionTest extends TestCase
 
         $this->assertFalse(
             Cache::has(
-                SeoSettingsCache::KEY,
+                app(SeoSettingsCache::class)->key(),
             ),
         );
 
@@ -377,7 +379,7 @@ final class SeoSettingsFoundationFinalRegressionTest extends TestCase
             );
 
         Cache::forever(
-            SeoSettingsCache::KEY,
+            app(SeoSettingsCache::class)->key(),
             [
                 'unexpected' => 'payload',
             ],
@@ -396,7 +398,7 @@ final class SeoSettingsFoundationFinalRegressionTest extends TestCase
         $this->assertInstanceOf(
             SeoSettingsData::class,
             Cache::get(
-                SeoSettingsCache::KEY,
+                app(SeoSettingsCache::class)->key(),
             ),
         );
     }
@@ -431,7 +433,7 @@ final class SeoSettingsFoundationFinalRegressionTest extends TestCase
 
         $this->assertTrue(
             Cache::has(
-                SeoSettingsCache::KEY,
+                app(SeoSettingsCache::class)->key(),
             ),
         );
     }

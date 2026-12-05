@@ -14,16 +14,18 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Support\Cache\StorefrontCatalogCache;
 use Carbon\CarbonImmutable;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\UsesCommittedCacheDatabase;
 use Tests\TestCase;
 
 final class StorefrontCachePublicationRegressionTest extends TestCase
 {
-    use RefreshDatabase;
+    use UsesCommittedCacheDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->setUpCommittedCacheDatabase();
 
         config()->set(
             'cache.storefront_store',

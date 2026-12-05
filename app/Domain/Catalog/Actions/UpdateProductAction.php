@@ -12,16 +12,15 @@ use App\Domain\Seo\Data\EntitySeoData;
 use App\Domain\Seo\Redirects\Services\SeoSlugRedirectHistory;
 use App\Domain\Seo\Repositories\EntitySeoRepository;
 use App\Models\Product;
-use App\Support\Cache\StorefrontCatalogCache;
+use App\Support\Cache\DurableCacheEpoch;
+use App\Support\Media\Derivatives\EditorImageDerivativeLifecycle;
 use App\Support\Slugs\UniqueSlugGenerator;
-use Illuminate\Support\Facades\DB;
 
 final readonly class UpdateProductAction
 {
     public function __construct(
         private UniqueSlugGenerator $slugGenerator,
         private ProductCommercialIntegrityService $commercialIntegrity,
-        private StorefrontCatalogCache $storefrontCache,
         private ProductDescriptionContentService $descriptionContent,
         private ?EntitySeoRepository $seoRepository = null,
         private ?SeoSlugRedirectHistory $slugRedirects = null,
@@ -32,7 +31,7 @@ final readonly class UpdateProductAction
         UpdateProductData $data,
         ?EntitySeoData $seo = null,
     ): Product {
-        $updatedProduct = DB::transaction(
+        $updatedProduct = app(DurableCacheEpoch::class)->catalogMutation(
             function () use (
                 $product,
                 $data,
@@ -118,6 +117,8 @@ final readonly class UpdateProductAction
                         newSlug: $slug,
                     );
 
+                app(EditorImageDerivativeLifecycle::class)->afterProductChange($lockedProduct);
+
                 return $lockedProduct
                     ->refresh()
                     ->load([
@@ -127,8 +128,6 @@ final readonly class UpdateProductAction
                     ]);
             },
         );
-
-        $this->storefrontCache->invalidate();
 
         return $updatedProduct;
     }

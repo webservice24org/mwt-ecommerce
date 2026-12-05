@@ -1,3 +1,4 @@
+import BuilderResponsiveImage from '../../Shared/BuilderResponsiveImage'
 import { ArrowRight, ImageIcon } from 'lucide-react'
 import { useId } from 'react'
 
@@ -135,7 +136,9 @@ function ImageCard({ item, centered, lightTheme }: ImageCardProps) {
                 ].join(' ')}
             >
                 {imageUrl ? (
-                    <img
+                    <BuilderResponsiveImage
+                        target={640}
+                        sizes="(min-width: 1024px) 50vw, 100vw"
                         src={imageUrl}
                         alt={item.image_alt ?? ''}
                         loading="lazy"

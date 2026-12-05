@@ -1,3 +1,4 @@
+import { prepareStorefrontSectionFamilies } from '@/Components/Frontend/PageBuilder/optionalSectionFamilies'
 import HomeCategoryShowcase from '@/Components/Frontend/Home/HomeCategoryShowcase'
 import HomeHero from '@/Components/Frontend/Home/HomeHero'
 import HomeProductSection from '@/Components/Frontend/Home/HomeProductSection'
@@ -8,12 +9,20 @@ import type { StorefrontHome } from '@/types/storefront'
 
 import type { StorefrontBuilderHomepage, StorefrontResolvedSection } from '@/types/storefront-page'
 
+import type { BuilderImageMap } from '@/Components/Frontend/PageBuilder/Shared/builder-image-candidates'
+
 interface Props {
-    home: StorefrontHome
+    home: StorefrontHome | null
     builderPage: StorefrontBuilderHomepage | null
+    builderImageCandidates?: BuilderImageMap
 }
 
-export default function Home({ home, builderPage }: Props) {
+export function prepareInitialStorefrontPage(props: unknown): Promise<void> {
+    const page = (props as { builderPage?: { sections?: unknown } } | null)?.builderPage
+    return prepareStorefrontSectionFamilies(page?.sections)
+}
+
+export default function Home({ home, builderPage, builderImageCandidates }: Props) {
     const hasBuilderHomepage = builderPage !== null
 
     const title = builderPage?.meta_title ?? builderPage?.title ?? 'Home'
@@ -27,19 +36,19 @@ export default function Home({ home, builderPage }: Props) {
             <StorefrontSeo title={title} description={description} canonicalPath="/" />
 
             {hasBuilderHomepage ? (
-                <BuilderHomepage sections={builderPage.sections} />
-            ) : (
+                <BuilderHomepage sections={builderPage.sections} imageCandidates={builderImageCandidates} />
+            ) : home !== null ? (
                 <LegacyHomepage home={home} />
-            )}
+            ) : null}
         </FrontendLayout>
     )
 }
 
-function BuilderHomepage({ sections }: { sections: StorefrontResolvedSection[] }) {
+function BuilderHomepage({ sections, imageCandidates }: { sections: StorefrontResolvedSection[]; imageCandidates?: BuilderImageMap }) {
     return (
         <main className="min-w-0">
-            {sections.map((section) => (
-                <StorefrontSectionRenderer key={section.id} section={section} />
+            {sections.map((section, index) => (
+                <StorefrontSectionRenderer key={section.id} section={section} imageCandidates={imageCandidates?.[section.id]} criticalHero={index === 0 && section.type === 'hero'} />
             ))}
         </main>
     )

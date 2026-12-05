@@ -12,18 +12,20 @@ use App\Models\Product;
 use App\Support\Cache\StorefrontCatalogCache;
 use App\Support\Cache\StorefrontCatalogCacheTtl;
 use Carbon\Carbon;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\UsesCommittedCacheDatabase;
 use Tests\TestCase;
 
 final class StorefrontScheduledPublicationBoundaryTest extends TestCase
 {
-    use RefreshDatabase;
+    use UsesCommittedCacheDatabase;
 
     private Carbon $baseTime;
 
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->setUpCommittedCacheDatabase();
 
         config()->set(
             'cache.storefront_store',

@@ -12,17 +12,19 @@ use App\Domain\Catalog\Queries\Storefront\StorefrontProductDetailQuery;
 use App\Models\Product;
 use App\Support\Cache\StorefrontCatalogCache;
 use Carbon\CarbonImmutable;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Tests\Concerns\UsesCommittedCacheDatabase;
 use Tests\TestCase;
 
 final class StorefrontCatalogCacheBehaviorTest extends TestCase
 {
-    use RefreshDatabase;
+    use UsesCommittedCacheDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->setUpCommittedCacheDatabase();
 
         Cache::flush();
     }
@@ -212,12 +214,12 @@ final class StorefrontCatalogCacheBehaviorTest extends TestCase
         );
 
         $this->assertStringContainsString(
-            ':v1:',
+            'mwt:epoch:v1:catalog:',
             $before,
         );
 
         $this->assertStringContainsString(
-            ':v2:',
+            'mwt:epoch:v1:catalog:',
             $after,
         );
     }

@@ -146,21 +146,21 @@ final class CodOperationsReportController extends Controller
                     ->toArray(),
 
                 'options' => [
-                'presets' => $this->enumOptions(
-                    ReportDatePreset::cases(),
-                ),
+                    'presets' => $this->enumOptions(
+                        ReportDatePreset::cases(),
+                    ),
 
-                'statuses' => $this->enumOptions(
-                    OrderStatus::cases(),
-                ),
+                    'statuses' => $this->enumOptions(
+                        OrderStatus::cases(),
+                    ),
 
-                'fulfilment_statuses' => $this->enumOptions(
-                    FulfilmentStatus::cases(),
-                ),
+                    'fulfilment_statuses' => $this->enumOptions(
+                        FulfilmentStatus::cases(),
+                    ),
 
-                'payment_statuses' => $this->enumOptions(
-                    PaymentStatus::cases(),
-                ),
+                    'payment_statuses' => $this->enumOptions(
+                        PaymentStatus::cases(),
+                    ),
                 ],
             ],
         );

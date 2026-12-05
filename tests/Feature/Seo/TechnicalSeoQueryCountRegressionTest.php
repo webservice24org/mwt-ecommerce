@@ -7,18 +7,20 @@ namespace Tests\Feature\Seo;
 use App\Domain\Catalog\Enums\ProductStatus;
 use App\Domain\Catalog\Queries\Storefront\StorefrontProductDetailQuery;
 use App\Models\Product;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\UsesCommittedCacheDatabase;
 use Tests\TestCase;
 
 final class TechnicalSeoQueryCountRegressionTest extends TestCase
 {
-    use RefreshDatabase;
+    use UsesCommittedCacheDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->setUpCommittedCacheDatabase();
 
         Cache::flush();
     }
@@ -65,7 +67,7 @@ final class TechnicalSeoQueryCountRegressionTest extends TestCase
         );
     }
 
-    public function test_cached_product_detail_second_read_does_not_hit_database(): void
+    public function test_cached_product_detail_second_read_only_reads_authoritative_catalog_epoch(): void
     {
         $product = Product::factory()->create([
             'status' => ProductStatus::Published->value,
@@ -73,31 +75,26 @@ final class TechnicalSeoQueryCountRegressionTest extends TestCase
         ]);
 
         $query = app(StorefrontProductDetailQuery::class);
+        $warmed = $query->findBySlug($product->slug);
+        self::assertNotNull($warmed);
+        self::assertSame($product->id, $warmed->id);
 
-        self::assertNotNull(
-            $query->findBySlug(
-                $product->slug,
-            ),
-        );
+        $connection = DB::connection();
+        $connection->flushQueryLog();
+        $connection->enableQueryLog();
 
-        $queryCount = 0;
+        try {
+            $cached = $query->findBySlug($product->slug);
+            $queries = $connection->getQueryLog();
+        } finally {
+            $connection->disableQueryLog();
+            $connection->flushQueryLog();
+        }
 
-        DB::listen(
-            static function () use (&$queryCount): void {
-                $queryCount++;
-            },
-        );
-
-        self::assertNotNull(
-            $query->findBySlug(
-                $product->slug,
-            ),
-        );
-
-        self::assertSame(
-            0,
-            $queryCount,
-            'A warmed product-detail cache read must not issue database queries.',
-        );
+        self::assertNotNull($cached);
+        self::assertEquals($warmed, $cached);
+        self::assertCount(1, $queries, 'A warmed product-detail read must only query the durable catalog epoch.');
+        self::assertSame('select "token" from "storefront_cache_epochs" where "domain" = ? limit 1', $queries[0]['query']);
+        self::assertSame(['catalog'], $queries[0]['bindings']);
     }
 }

@@ -23,6 +23,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\ProductVariant;
+use App\Support\Media\Delivery\StorefrontImageDerivativeResolver;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\Storage;
 use LogicException;
@@ -32,10 +33,40 @@ final readonly class StorefrontProductDataFactory
     public function __construct(
         private ProductPricingResolver $pricingResolver,
         private StorefrontProductListingPricingResolver $listingPricingResolver,
+        private StorefrontImageDerivativeResolver $derivatives,
     ) {}
 
+    /**
+     * Resolve at most one bounded batch for this live card collection.
+     * Cached/preview consumers keep calling card() without a candidate map.
+     *
+     * @param  iterable<Product>  $products
+     * @return array<int, list<array{url: string, width: int, height: int, profile: string}>>
+     */
+    public function cardCandidates(iterable $products): array
+    {
+        if (config('image-derivatives.storefront_delivery_enabled') !== true) {
+            return [];
+        }
+
+        $ids = [];
+        foreach ($products as $product) {
+            $image = $product->primaryImage;
+            if ($image instanceof ProductImage) {
+                $ids[$image->id] = $image->id;
+                if (count($ids) === StorefrontImageDerivativeResolver::MAX_BATCH_OWNERS) {
+                    break;
+                }
+            }
+        }
+
+        return $this->derivatives->productCandidates(array_values($ids));
+    }
+
+    /** @param  array<int, list<array{url: string, width: int, height: int, profile: string}>>  $candidatesByImage */
     public function card(
         Product $product,
+        array $candidatesByImage = [],
     ): StorefrontProductCardData {
         $pricing = $this
             ->listingPricingResolver
@@ -48,11 +79,11 @@ final readonly class StorefrontProductDataFactory
             name: $product->name,
             slug: $product->slug,
             type: $product->type,
-            shortDescription: ProductShortDescriptionContent::plainText($product->short_description),
+            shortDescription: ProductShortDescriptionContent::cardExcerpt($product->short_description),
             isFeatured: $product->is_featured,
             pricing: $pricing,
             image: $image instanceof ProductImage
-            ? $this->image($image)
+            ? $this->image($image, $candidatesByImage[$image->id] ?? [])
             : null,
             brand: $product->brand instanceof Brand
             ? $this->brand($product->brand)
@@ -62,10 +93,15 @@ final readonly class StorefrontProductDataFactory
 
     public function detail(
         Product $product,
+        bool $responsive = false,
     ): StorefrontProductDetailData {
         $pricing = $this->pricingResolver->resolve(
             $product,
         );
+
+        $candidatesByImage = $responsive
+            ? $this->derivatives->productCandidates($product->images->take(StorefrontImageDerivativeResolver::MAX_BATCH_OWNERS)->map(static fn (ProductImage $image): int => $image->id)->values()->all())
+            : [];
 
         return new StorefrontProductDetailData(
             id: $product->id,
@@ -93,7 +129,7 @@ final readonly class StorefrontProductDataFactory
             images: $product->images
                 ->map(
                     fn (ProductImage $image): StorefrontImageData => $this
-                        ->image($image),
+                        ->image($image, $candidatesByImage[$image->id] ?? []),
                 )
                 ->values()
                 ->all(),
@@ -125,8 +161,10 @@ final readonly class StorefrontProductDataFactory
         );
     }
 
+    /** @param  list<array{url: string, width: int, height: int, profile: string}>  $candidates */
     private function image(
         ProductImage $image,
+        array $candidates = [],
     ): StorefrontImageData {
         /** @var FilesystemAdapter $disk */
         $disk = Storage::disk('public');
@@ -137,6 +175,7 @@ final readonly class StorefrontProductDataFactory
             alt: $image->alt_text,
             width: $image->width,
             height: $image->height,
+            candidates: $candidates,
         );
     }
 

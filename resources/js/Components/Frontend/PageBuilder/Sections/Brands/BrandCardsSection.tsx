@@ -1,3 +1,4 @@
+import CollectionResponsiveImage from '@/Components/Frontend/Media/CollectionResponsiveImage'
 import { ArrowRight } from 'lucide-react'
 import { useId } from 'react'
 
@@ -141,6 +142,8 @@ export default function BrandCardsSection({ section }: Props) {
                                 <BrandIdentity
                                     name={brand.name}
                                     logoUrl={brand.logo_url}
+                                    owner={brand.id}
+                                    candidates={brand.candidates}
                                     lightTheme={lightTheme}
                                 />
 
@@ -217,15 +220,20 @@ export default function BrandCardsSection({ section }: Props) {
 interface BrandIdentityProps {
     name: string
     logoUrl: string | null
+    owner: number
+    candidates?: unknown
     lightTheme: boolean
 }
 
-function BrandIdentity({ name, logoUrl, lightTheme }: BrandIdentityProps) {
+function BrandIdentity({ name, logoUrl, owner, candidates, lightTheme }: BrandIdentityProps) {
     return (
         <div className="flex min-w-0 items-center gap-3">
             {logoUrl && (
                 <div className="flex h-10 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white p-1.5">
-                    <img
+                    <CollectionResponsiveImage
+                        module="brand"
+                        owner={owner}
+                        candidates={candidates}
                         src={logoUrl}
                         alt=""
                         loading="lazy"

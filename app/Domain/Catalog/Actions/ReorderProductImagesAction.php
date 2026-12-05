@@ -6,17 +6,12 @@ namespace App\Domain\Catalog\Actions;
 
 use App\Models\Product;
 use App\Models\ProductImage;
-use App\Support\Cache\StorefrontCatalogCache;
-use Illuminate\Support\Facades\DB;
+use App\Support\Cache\DurableCacheEpoch;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
 final class ReorderProductImagesAction
 {
-    public function __construct(
-        private readonly StorefrontCatalogCache $storefrontCache,
-    ) {}
-
     /**
      * @param  list<int>  $imageIds
      *
@@ -26,7 +21,7 @@ final class ReorderProductImagesAction
         Product $product,
         array $imageIds,
     ): void {
-        DB::transaction(
+        app(DurableCacheEpoch::class)->catalogMutation(
             function () use (
                 $product,
                 $imageIds,
@@ -110,6 +105,5 @@ final class ReorderProductImagesAction
             },
         );
 
-        $this->storefrontCache->invalidate();
     }
 }

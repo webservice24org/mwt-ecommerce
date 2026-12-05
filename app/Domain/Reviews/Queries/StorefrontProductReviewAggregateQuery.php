@@ -60,27 +60,9 @@ final class StorefrontProductReviewAggregateQuery
             $values['average_rating']
             ?? null;
 
-        if (
-            $reviewCount < 1
-            || ! is_numeric(
-                $averageRating,
-            )
-        ) {
-            return null;
-        }
-
-        $aggregate =
-            new StorefrontProductReviewAggregateData(
-                ratingValue: round(
-                    (float) $averageRating,
-                    2,
-                ),
-
-                reviewCount: $reviewCount,
-            );
-
-        return $aggregate->isValid()
-            ? $aggregate
-            : null;
+        return StorefrontProductReviewAggregateData::fromAggregateValues(
+            reviewCount: $reviewCount,
+            averageRating: $averageRating,
+        );
     }
 }

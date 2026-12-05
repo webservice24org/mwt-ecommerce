@@ -1,3 +1,4 @@
+import BuilderResponsiveImage from '../../Shared/BuilderResponsiveImage'
 import { useId } from 'react'
 
 import {
@@ -51,7 +52,9 @@ export default function ImageTextContent({ config }: Props) {
             {config.image ? (
                 <div className="grid min-w-0 gap-6 sm:gap-8 md:grid-cols-2 md:items-stretch lg:gap-10 xl:gap-12">
                     <div className="relative aspect-[16/10] min-h-52 min-w-0 overflow-hidden rounded-xl bg-neutral-100 sm:min-h-64 md:aspect-auto md:min-h-80 dark:bg-neutral-900">
-                        <img
+                        <BuilderResponsiveImage
+                            target={1280}
+                            sizes="(min-width: 768px) 50vw, 100vw"
                             src={config.image}
                             alt={config.image_alt ?? ''}
                             loading="lazy"

@@ -12,7 +12,6 @@ use App\Domain\Catalog\Queries\Storefront\StorefrontProductSearchSuggestionQuery
 use App\Domain\Catalog\Queries\Storefront\StorefrontRelatedProductsQuery;
 use App\Domain\Catalog\Services\ProductShortDescriptionContent;
 use App\Domain\Catalog\Services\Storefront\StorefrontProductDataFactory;
-use App\Domain\Reviews\Queries\StorefrontProductReviewAggregateQuery;
 use App\Domain\Reviews\Queries\StorefrontProductReviewsQuery;
 use App\Domain\Reviews\Queries\StorefrontProductReviewStateQuery;
 use App\Domain\Seo\Redirects\Services\SeoSlugRedirectHistory;
@@ -31,6 +30,9 @@ use App\Http\Requests\Frontend\StorefrontProductFilterRequest;
 use App\Http\Requests\Frontend\StorefrontProductSearchSuggestionRequest;
 use App\Models\Product;
 use App\Models\User;
+use App\Support\Media\Delivery\StorefrontCriticalImagePreload;
+use App\Support\Media\Delivery\StorefrontEditorImageProps;
+use App\Support\Media\Derivatives\EditorImageOwner;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -79,16 +81,16 @@ final class ProductController extends Controller
                     $request->query(),
                 );
 
+        $products = $query->paginate(
+            filters: $filters,
+            search: $search !== '' ? $search : null,
+        );
+        $first = $products->getCollection()->first();
+
         return Inertia::render(
             'Frontend/Products/Index',
             [
-                'products' => $query->paginate(
-                    filters: $filters,
-
-                    search: $search !== ''
-                    ? $search
-                    : null,
-                ),
+                'products' => $products,
 
                 'filters' => [
                     'q' => $search,
@@ -124,7 +126,7 @@ final class ProductController extends Controller
                         ->defaultRobotsFollow,
                 ],
             ],
-        );
+        )->withViewData(['mwtCriticalImagePreload' => $first === null ? null : StorefrontCriticalImagePreload::listing($first->id, $first->image, $request->getSchemeAndHttpHost())]);
     }
 
     public function searchSuggestions(
@@ -173,7 +175,6 @@ final class ProductController extends Controller
         StorefrontProductDataFactory $productData,
         StorefrontProductReviewStateQuery $reviewState,
         StorefrontProductReviewsQuery $reviews,
-        StorefrontProductReviewAggregateQuery $reviewAggregate,
         StorefrontSeoResolver $seo,
         SeoSettingsService $seoSettings,
         CanonicalUrlResolver $canonical,
@@ -184,6 +185,7 @@ final class ProductController extends Controller
         AggregateRatingStructuredDataEnricher $aggregateRating,
         SeoSlugRedirectHistory $slugRedirects,
         StorefrontRelatedProductsQuery $relatedProducts,
+        StorefrontEditorImageProps $editorImages,
     ): Response|RedirectResponse {
         /*
          * ==================================================
@@ -269,6 +271,7 @@ final class ProductController extends Controller
         $productDetail =
             $productData->detail(
                 $product,
+                responsive: true,
             );
 
         $primaryCategory =
@@ -359,17 +362,17 @@ final class ProductController extends Controller
          * Variable products receive it once on ProductGroup.
          * Variant Product nodes are intentionally untouched.
          */
-        $reviewAggregateData =
-            $reviewAggregate->get(
-                product: $product,
-            );
+        $reviewResult = $reviews->getWithAggregate(
+            product: $product,
+            perPage: StorefrontProductReviewsQuery::STOREFRONT_PAGE_SIZE,
+        );
 
         $structuredDataPayload =
             $aggregateRating->enrich(
                 document: $pageStructuredData
                     ?->toArray(),
 
-                aggregate: $reviewAggregateData,
+                aggregate: $reviewResult['aggregate'],
             );
 
         $requestedVariantId =
@@ -406,6 +409,7 @@ final class ProductController extends Controller
                     ->toArray(),
 
                 'shortDescriptionHtml' => ProductShortDescriptionContent::richHtml($product->short_description),
+                'editorImageCandidates' => $editorImages->resolve(EditorImageOwner::ProductDescription, $productDetail->id, $productDetail->description),
 
                 'reviewState' => $reviewState
                     ->get(
@@ -416,11 +420,7 @@ final class ProductController extends Controller
                         product: $product,
                     ),
 
-                'reviews' => $reviews
-                    ->get(
-                        product: $product,
-                        perPage: StorefrontProductReviewsQuery::STOREFRONT_PAGE_SIZE,
-                    ),
+                'reviews' => $reviewResult['page'],
 
                 'relatedProducts' => $relatedProducts->get($product),
 
@@ -431,6 +431,6 @@ final class ProductController extends Controller
 
                 'selectedVariantId' => $selectedVariantId,
             ],
-        );
+        )->withViewData(['mwtCriticalImagePreload' => StorefrontCriticalImagePreload::product($productDetail->id, $productDetail->images[0] ?? null, $request->getSchemeAndHttpHost())]);
     }
 }

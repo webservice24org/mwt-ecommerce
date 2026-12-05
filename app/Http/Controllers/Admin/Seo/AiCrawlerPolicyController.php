@@ -70,15 +70,15 @@ final class AiCrawlerPolicyController
                 'history' => $history,
 
                 'platformNotes' => [
-                'oai_search_bot' => 'OpenAI search crawler. Disallowing it opts the site out of automatic ChatGPT Search crawling; this is separate from GPTBot training control.',
+                    'oai_search_bot' => 'OpenAI search crawler. Disallowing it opts the site out of automatic ChatGPT Search crawling; this is separate from GPTBot training control.',
 
-                'gpt_bot' => 'OpenAI model-training crawler. This control is independent from OAI-SearchBot search visibility.',
+                    'gpt_bot' => 'OpenAI model-training crawler. This control is independent from OAI-SearchBot search visibility.',
 
-                'google_extended' => 'Google-Extended is a control token for Gemini model-training and grounding uses. It does not control inclusion or ranking in Google Search.',
+                    'google_extended' => 'Google-Extended is a control token for Gemini model-training and grounding uses. It does not control inclusion or ranking in Google Search.',
 
-                'chatgpt_user' => 'ChatGPT-User is user-initiated rather than an automatic search crawler, so L.2 does not expose it as a robots policy switch.',
+                    'chatgpt_user' => 'ChatGPT-User is user-initiated rather than an automatic search crawler, so L.2 does not expose it as a robots policy switch.',
 
-                'shared_training_token' => 'Google has announced future support for a shared AI-training policy token in 2027. L.2 does not emit that future token yet.',
+                    'shared_training_token' => 'Google has announced future support for a shared AI-training policy token in 2027. L.2 does not emit that future token yet.',
                 ],
             ],
         );

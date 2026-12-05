@@ -11,9 +11,9 @@ use App\Domain\Catalog\Services\ProductShortDescriptionContent;
 use App\Domain\Seo\Data\EntitySeoData;
 use App\Domain\Seo\Repositories\EntitySeoRepository;
 use App\Models\Product;
-use App\Support\Cache\StorefrontCatalogCache;
+use App\Support\Cache\DurableCacheEpoch;
+use App\Support\Media\Derivatives\EditorImageDerivativeLifecycle;
 use App\Support\Slugs\UniqueSlugGenerator;
-use Illuminate\Support\Facades\DB;
 
 final readonly class CreateProductAction
 {
@@ -21,7 +21,6 @@ final readonly class CreateProductAction
         private UniqueSlugGenerator $slugGenerator,
         private ProductCommercialIntegrityService $commercialIntegrity,
         private ProductDescriptionContentService $descriptionContent,
-        private StorefrontCatalogCache $storefrontCache,
         private EntitySeoRepository $seoRepository,
     ) {}
 
@@ -37,7 +36,7 @@ final readonly class CreateProductAction
                 compareAtPrice: $data->compareAtPrice,
             );
 
-        $product = DB::transaction(
+        $product = app(DurableCacheEpoch::class)->catalogMutation(
             function () use ($data, $seo): Product {
                 $slug = $this->slugGenerator
                     ->generate(
@@ -117,6 +116,8 @@ final readonly class CreateProductAction
                         );
                 }
 
+                app(EditorImageDerivativeLifecycle::class)->afterProductChange($product);
+
                 return $product
                     ->refresh()
                     ->load([
@@ -126,9 +127,6 @@ final readonly class CreateProductAction
                     ]);
             },
         );
-
-        $this->storefrontCache
-            ->invalidate();
 
         return $product;
     }

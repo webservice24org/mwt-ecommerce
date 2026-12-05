@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Domain\Catalog\Actions;
 
 use App\Domain\Catalog\Data\UpdateBrandData;
+use App\Domain\Catalog\Services\CatalogImageDerivativeLifecycle;
+use App\Domain\Catalog\Services\CatalogImageOwner;
 use App\Domain\Seo\Data\EntitySeoData;
 use App\Domain\Seo\Redirects\Services\SeoSlugRedirectHistory;
 use App\Domain\Seo\Repositories\EntitySeoRepository;
 use App\Models\Brand;
-use App\Support\Cache\StorefrontCatalogCache;
+use App\Support\Cache\DurableCacheEpoch;
 use App\Support\Media\ImageStorageService;
 use App\Support\Slugs\UniqueSlugGenerator;
 use Illuminate\Http\UploadedFile;
@@ -21,7 +23,6 @@ final readonly class UpdateBrandAction
     public function __construct(
         private UniqueSlugGenerator $slugGenerator,
         private ImageStorageService $imageStorage,
-        private StorefrontCatalogCache $storefrontCache,
         private ?EntitySeoRepository $seoRepository = null,
         private ?SeoSlugRedirectHistory $slugRedirects = null,
     ) {}
@@ -33,9 +34,7 @@ final readonly class UpdateBrandAction
         bool $removeLogo = false,
         ?EntitySeoData $seo = null,
     ): Brand {
-        $oldLogoPath = $brand->logo_path;
         $newLogoPath = null;
-        $finalLogoPath = $oldLogoPath;
 
         try {
             if ($logo !== null) {
@@ -43,25 +42,24 @@ final readonly class UpdateBrandAction
                     $logo,
                     'catalog/brands',
                 );
-
-                $finalLogoPath = $newLogoPath;
-            } elseif ($removeLogo) {
-                $finalLogoPath = null;
             }
 
-            $updatedBrand = DB::transaction(
+            [$updatedBrand, $oldLogoPath] = app(DurableCacheEpoch::class)->catalogMutation(
                 function () use (
                     $brand,
                     $data,
-                    $finalLogoPath,
+                    $newLogoPath,
+                    $removeLogo,
                     $seo,
-                ): Brand {
+                ): array {
                     $lockedBrand = Brand::query()
                         ->whereKey($brand->id)
                         ->lockForUpdate()
                         ->firstOrFail();
 
                     $oldSlug = $lockedBrand->slug;
+                    $oldLogoPath = $lockedBrand->logo_path;
+                    $finalLogoPath = $newLogoPath ?? ($removeLogo ? null : $oldLogoPath);
 
                     $slug = $this->slugGenerator->generate(
                         table: 'brands',
@@ -81,6 +79,10 @@ final readonly class UpdateBrandAction
                         'meta_description' => $data->metaDescription,
                     ]);
 
+                    if ($oldLogoPath !== $finalLogoPath) {
+                        app(CatalogImageDerivativeLifecycle::class)->revoke(CatalogImageOwner::Brand, $lockedBrand->id);
+                    }
+
                     if ($seo !== null) {
                         ($this->seoRepository
                             ?? app(EntitySeoRepository::class))
@@ -99,7 +101,7 @@ final readonly class UpdateBrandAction
                             newSlug: $slug,
                         );
 
-                    return $lockedBrand->refresh();
+                    return [$lockedBrand->refresh(), $oldLogoPath];
                 },
             );
         } catch (Throwable $exception) {
@@ -112,16 +114,13 @@ final readonly class UpdateBrandAction
             throw $exception;
         }
 
-        if (
-            $oldLogoPath !== null
-            && $oldLogoPath !== $updatedBrand->logo_path
-        ) {
-            $this->imageStorage->delete(
-                $oldLogoPath,
-            );
+        if ($oldLogoPath !== null && $oldLogoPath !== $updatedBrand->logo_path) {
+            DB::afterCommit(fn () => $this->imageStorage->delete($oldLogoPath));
         }
 
-        $this->storefrontCache->invalidate();
+        if ($oldLogoPath !== $updatedBrand->logo_path && $updatedBrand->logo_path !== null) {
+            app(CatalogImageDerivativeLifecycle::class)->afterChange(CatalogImageOwner::Brand, $updatedBrand->id);
+        }
 
         return $updatedBrand;
     }
