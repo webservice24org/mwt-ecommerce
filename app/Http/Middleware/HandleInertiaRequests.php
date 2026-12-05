@@ -8,12 +8,14 @@ use App\Domain\Catalog\Queries\Storefront\StorefrontCategoryMenuQuery;
 use App\Domain\FooterBuilder\Storefront\FooterStorefrontResolver;
 use App\Domain\Seo\Services\SeoSettingsService;
 use App\Domain\Seo\StructuredData\Services\GlobalStructuredDataResolver;
-use App\Domain\Wishlist\Services\WishlistService;
 use App\Domain\WebsiteSettings\AdminBrandingSchema;
+use App\Domain\Wishlist\Services\WishlistService;
 use App\Models\CustomerAvatar;
 use App\Models\HeaderSetting;
 use App\Models\ThemeSetting;
 use App\Models\User;
+use App\Support\Frontend\StylesheetScope;
+use App\Support\Media\Delivery\StorefrontBrandingDerivativeResolver;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -33,9 +35,7 @@ class HandleInertiaRequests extends Middleware
     public function version(
         Request $request,
     ): ?string {
-        return parent::version(
-            $request,
-        );
+        return StylesheetScope::version($request, parent::version($request));
     }
 
     /**
@@ -107,7 +107,11 @@ class HandleInertiaRequests extends Middleware
                     ),
             ],
 
-            'storefrontCart' => function () use ($request): array {
+            'storefrontCart' => function () use ($request): ?array {
+                if ($request->routeIs('admin.*')) {
+                    return null;
+                }
+
                 /** @var CartService $cart */
                 $cart = app(
                     CartService::class,
@@ -135,17 +139,26 @@ class HandleInertiaRequests extends Middleware
                     ->toArray();
             },
 
-            'storefrontHeader' => function (): array {
+            'storefrontHeader' => function () use ($request): ?array {
+                if ($request->routeIs('admin.*')) {
+                    return null;
+                }
+
                 $header =
                     HeaderSetting::singleton();
+
+                $config = $header->resolvedConfig();
+                $brand = $config['brand'] ?? null;
+                $candidates = $header->is_enabled && is_array($brand) && ($brand['display_mode'] ?? null) === 'logo'
+                    ? app(StorefrontBrandingDerivativeResolver::class)->candidates(1, $brand['logo_url'] ?? null, $header) : [];
 
                 return [
                     'template' => $header
                         ->template
                         ->value,
 
-                    'config' => $header
-                        ->resolvedConfig(),
+                    'config' => $config,
+                    ...($candidates === [] ? [] : ['logoCandidates' => $candidates]),
 
                     'is_enabled' => $header
                         ->is_enabled,
@@ -177,12 +190,22 @@ class HandleInertiaRequests extends Middleware
                     return null;
                 }
 
-                return app(
-                    FooterStorefrontResolver::class,
-                )->resolve();
+                $footer = app(FooterStorefrontResolver::class)->resolve();
+                if ($footer === null) {
+                    return null;
+                }
+                $brand = $footer['config']['brand'] ?? null;
+                $candidates = is_array($brand) && ($brand['display_mode'] ?? null) === 'logo'
+                    ? app(StorefrontBrandingDerivativeResolver::class)->candidates(2, $brand['logo_url'] ?? null) : [];
+
+                return $footer + ($candidates === [] ? [] : ['logoCandidates' => $candidates]);
             },
 
-            'storefrontWishlist' => function () use ($request): array {
+            'storefrontWishlist' => function () use ($request): ?array {
+                if ($request->routeIs('admin.*')) {
+                    return null;
+                }
+
                 $wishlist =
                     app(
                         WishlistService::class,
@@ -248,9 +271,9 @@ class HandleInertiaRequests extends Middleware
                     ?->toArray();
             },
 
-            'storefrontCategoryMenu' => fn (): array => app(
-                StorefrontCategoryMenuQuery::class,
-            )->get(),
+            'storefrontCategoryMenu' => static fn (): ?array => $request->routeIs('admin.*')
+                ? null
+                : app(StorefrontCategoryMenuQuery::class)->get(),
 
             'storefrontSocialSeo' => static function () use ($request): ?array {
                 /*

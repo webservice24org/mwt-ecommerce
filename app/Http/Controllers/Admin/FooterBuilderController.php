@@ -9,11 +9,14 @@ use App\Domain\FooterBuilder\Enums\FooterTemplate;
 use App\Domain\FooterBuilder\Exceptions\InvalidFooterConfiguration;
 use App\Domain\FooterBuilder\Registry\FooterTemplateRegistry;
 use App\Domain\FooterBuilder\Schemas\FooterConfigSchema;
+use App\Domain\WebsiteSettings\BrandingImageDerivativeLifecycle;
+use App\Domain\WebsiteSettings\BrandingImageSlot;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateFooterSettingRequest;
 use App\Models\FooterSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -137,14 +140,17 @@ final class FooterBuilderController extends Controller
             );
         }
 
-        $footer->update([
-            'template' => $template,
+        DB::transaction(function () use ($footer, $template, $config, $request): void {
+            $footer->update([
+                'template' => $template,
 
-            'config' => $config,
+                'config' => $config,
 
-            'is_enabled' => $request
-                ->footerEnabled(),
-        ]);
+                'is_enabled' => $request
+                    ->footerEnabled(),
+            ]);
+            app(BrandingImageDerivativeLifecycle::class)->afterChange(BrandingImageSlot::Footer);
+        });
 
         return to_route(
             'admin.website-settings.footer-builder.edit',

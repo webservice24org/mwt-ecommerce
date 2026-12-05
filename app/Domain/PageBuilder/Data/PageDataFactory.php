@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\PageBuilder\Data;
 
+use App\Domain\PageBuilder\Services\ClassicPageContentService;
 use App\Models\Page;
 use App\Models\PageSection;
 use LogicException;
@@ -12,6 +13,7 @@ final class PageDataFactory
 {
     public function __construct(
         private readonly PageSectionDataFactory $sectionFactory,
+        private readonly ClassicPageContentService $classicContent,
     ) {}
 
     public function fromModel(
@@ -46,7 +48,7 @@ final class PageDataFactory
             slug: $page->slug,
             status: $page->status,
             contentMode: $page->content_mode,
-            content: $page->content,
+            content: $this->classicContent->sanitize($page->content),
             featuredImage: $page->featured_image,
             publishedAt: $page->published_at,
             seo: new PageSeoData(

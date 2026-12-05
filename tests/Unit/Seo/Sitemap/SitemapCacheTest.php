@@ -6,13 +6,18 @@ namespace Tests\Unit\Seo\Sitemap;
 
 use App\Domain\Seo\Sitemap\Services\SitemapCache;
 use Illuminate\Support\Facades\Cache;
+use Tests\Concerns\UsesCommittedCacheDatabase;
 use Tests\TestCase;
 
 final class SitemapCacheTest extends TestCase
 {
+    use UsesCommittedCacheDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->setUpCommittedCacheDatabase();
 
         Cache::clear();
     }

@@ -22,6 +22,7 @@ use App\Models\AiSeoBulkJobItem;
 use App\Models\AiSeoRequest;
 use App\Models\AiSeoSuggestion;
 use App\Models\Product;
+use App\Support\Cache\DurableCacheEpoch;
 use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesGovernedSeoSuggestionFixtures;
@@ -87,6 +88,11 @@ final class AiSeoBulkApplicationServiceTest extends TestCase
             $suggestion,
         );
 
+        $epoch = app(DurableCacheEpoch::class);
+        $catalogBefore = $epoch->version('catalog');
+        $seoBefore = $epoch->version('seo');
+        $sitemapBefore = $epoch->version('sitemap');
+
         $batch =
             app(
                 AiSeoBulkApplicationService::class,
@@ -122,6 +128,10 @@ final class AiSeoBulkApplicationServiceTest extends TestCase
                     'conflict'
                 ],
         );
+
+        self::assertSame($catalogBefore + 1, $epoch->version('catalog'));
+        self::assertSame($seoBefore, $epoch->version('seo'));
+        self::assertSame($sitemapBefore + 1, $epoch->version('sitemap'));
 
         $product->refresh();
 
@@ -216,6 +226,10 @@ final class AiSeoBulkApplicationServiceTest extends TestCase
             'ai_seo_suggestion_applications',
             1,
         );
+
+        self::assertSame($catalogBefore + 1, $epoch->version('catalog'));
+        self::assertSame($seoBefore, $epoch->version('seo'));
+        self::assertSame($sitemapBefore + 1, $epoch->version('sitemap'));
     }
 
     public function test_multiple_fields_from_same_request_can_apply_in_one_batch_without_self_induced_staleness(): void

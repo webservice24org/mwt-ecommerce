@@ -9,22 +9,20 @@ use App\Domain\Catalog\Services\ProductCommercialIntegrityService;
 use App\Domain\Catalog\Services\ProductVariantIntegrityService;
 use App\Models\Product;
 use App\Models\ProductVariant;
-use App\Support\Cache\StorefrontCatalogCache;
-use Illuminate\Support\Facades\DB;
+use App\Support\Cache\DurableCacheEpoch;
 
 final readonly class UpdateProductVariantAction
 {
     public function __construct(
         private ProductVariantIntegrityService $integrity,
         private ProductCommercialIntegrityService $commercialIntegrity,
-        private StorefrontCatalogCache $storefrontCache,
     ) {}
 
     public function execute(
         ProductVariant $variant,
         UpdateProductVariantData $data,
     ): ProductVariant {
-        $updatedVariant = DB::transaction(
+        $updatedVariant = app(DurableCacheEpoch::class)->catalogMutation(
             function () use ($variant, $data): ProductVariant {
                 $product = Product::query()
                     ->whereKey($variant->product_id)
@@ -149,8 +147,6 @@ final readonly class UpdateProductVariantAction
                     );
             },
         );
-
-        $this->storefrontCache->invalidate();
 
         return $updatedVariant;
     }

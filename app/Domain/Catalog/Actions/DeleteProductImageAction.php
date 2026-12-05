@@ -8,8 +8,7 @@ use App\Domain\Catalog\Services\ProductImageStorageService;
 use App\Domain\Catalog\Services\ProductMediaIntegrityService;
 use App\Models\Product;
 use App\Models\ProductImage;
-use App\Support\Cache\StorefrontCatalogCache;
-use Illuminate\Support\Facades\DB;
+use App\Support\Cache\DurableCacheEpoch;
 use Throwable;
 
 final readonly class DeleteProductImageAction
@@ -17,7 +16,6 @@ final readonly class DeleteProductImageAction
     public function __construct(
         private ProductImageStorageService $storage,
         private ProductMediaIntegrityService $integrity,
-        private StorefrontCatalogCache $storefrontCache,
     ) {}
 
     /**
@@ -27,7 +25,7 @@ final readonly class DeleteProductImageAction
         Product $product,
         ProductImage $image,
     ): void {
-        $path = DB::transaction(
+        $path = app(DurableCacheEpoch::class)->catalogMutation(
             function () use (
                 $product,
                 $image,
@@ -69,8 +67,6 @@ final readonly class DeleteProductImageAction
                 return $path;
             },
         );
-
-        $this->storefrontCache->invalidate();
 
         /*
          * DB succeeds first.

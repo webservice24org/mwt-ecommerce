@@ -1,0 +1,12 @@
+@import './app.css';
+@config '../../tailwind.storefront.config.js';
+
+/* Only noncritical card media with existing fixed aspect ratios, never a whole card.
+   Keep the original layout on desktop and in browsers without containment support. */
+@media (max-width: 639px) {
+    @supports (content-visibility: auto) {
+        .mwt-deferred-card-media {
+            content-visibility: auto;
+        }
+    }
+}

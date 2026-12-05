@@ -1,3 +1,4 @@
+import CollectionResponsiveImage from '@/Components/Frontend/Media/CollectionResponsiveImage'
 import { ArrowRight } from 'lucide-react'
 import { useId } from 'react'
 
@@ -192,6 +193,8 @@ export default function BrandSpotlightSection({ section }: Props) {
                                     key={brand.id}
                                     name={brand.name}
                                     logoUrl={brand.logo_url}
+                                    owner={brand.id}
+                                    candidates={brand.candidates}
                                     showName={config.show_name}
                                 />
                             ))}
@@ -206,10 +209,12 @@ export default function BrandSpotlightSection({ section }: Props) {
 interface BrandPillProps {
     name: string
     logoUrl: string | null
+    owner: number
+    candidates?: unknown
     showName: boolean
 }
 
-function BrandPill({ name, logoUrl, showName }: BrandPillProps) {
+function BrandPill({ name, logoUrl, owner, candidates, showName }: BrandPillProps) {
     return (
         <div
             role="listitem"
@@ -225,7 +230,10 @@ function BrandPill({ name, logoUrl, showName }: BrandPillProps) {
         >
             {logoUrl ? (
                 <div className="flex min-w-0 max-w-full flex-col items-center gap-2">
-                    <img
+                    <CollectionResponsiveImage
+                        module="brand"
+                        owner={owner}
+                        candidates={candidates}
                         src={logoUrl}
                         alt={showName ? '' : name}
                         loading="lazy"

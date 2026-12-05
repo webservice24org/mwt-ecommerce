@@ -65,7 +65,7 @@ final class AdminActionQueueQueryTest extends TestCase
         );
 
         $result =
-            $this->query(
+            $this->makeActionQueueQuery(
                 $registry,
             )->get(
                 new ActionQueueFiltersData,
@@ -126,7 +126,7 @@ final class AdminActionQueueQueryTest extends TestCase
         );
 
         $result =
-            $this->query(
+            $this->makeActionQueueQuery(
                 $registry,
             )->get(
                 new ActionQueueFiltersData,
@@ -197,7 +197,7 @@ final class AdminActionQueueQueryTest extends TestCase
         );
 
         $result =
-            $this->query(
+            $this->makeActionQueueQuery(
                 $registry,
             )->get(
                 new ActionQueueFiltersData(
@@ -262,7 +262,7 @@ final class AdminActionQueueQueryTest extends TestCase
         );
 
         $result =
-            $this->query(
+            $this->makeActionQueueQuery(
                 $registry,
             )->get(
                 new ActionQueueFiltersData(
@@ -331,7 +331,7 @@ final class AdminActionQueueQueryTest extends TestCase
         );
 
         $result =
-            $this->query(
+            $this->makeActionQueueQuery(
                 $registry,
             )->get(
                 new ActionQueueFiltersData(
@@ -396,7 +396,7 @@ final class AdminActionQueueQueryTest extends TestCase
         );
 
         $result =
-            $this->query(
+            $this->makeActionQueueQuery(
                 $registry,
             )->get(
                 new ActionQueueFiltersData(
@@ -454,7 +454,7 @@ final class AdminActionQueueQueryTest extends TestCase
         );
 
         $result =
-            $this->query(
+            $this->makeActionQueueQuery(
                 $registry,
             )->get(
                 filters: new ActionQueueFiltersData(
@@ -531,7 +531,7 @@ final class AdminActionQueueQueryTest extends TestCase
         );
     }
 
-    private function query(
+    private function makeActionQueueQuery(
         ActionQueueProviderRegistry $registry,
     ): GetAdminActionQueueQuery {
         return new GetAdminActionQueueQuery(

@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\WebsiteSettings\BrandingImageDerivativeLifecycle;
+use App\Domain\WebsiteSettings\BrandingImageSlot;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Invoice\UpdateInvoiceSettingRequest;
 use App\Models\InvoiceSetting;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -57,61 +60,61 @@ final class InvoiceSettingController extends Controller
     public function update(
         UpdateInvoiceSettingRequest $request,
     ): RedirectResponse {
-        $setting =
-            InvoiceSetting::current();
+        DB::transaction(function () use ($request): void {
+            $setting =
+                InvoiceSetting::query()->whereKey(InvoiceSetting::current()->getKey())->lockForUpdate()->firstOrFail();
 
-        $validated =
-            $request->validated();
+            $validated =
+                $request->validated();
 
-        $oldLogo =
-            $setting->logo_path;
+            $oldLogo =
+                $setting->logo_path;
 
-        $logoPath =
-            $oldLogo;
+            $logoPath =
+                $oldLogo;
 
-        if (
-            (bool) ($validated['remove_logo'] ?? false)
-        ) {
-            $logoPath = null;
-        }
+            if (
+                (bool) ($validated['remove_logo'] ?? false)
+            ) {
+                $logoPath = null;
+            }
 
-        if ($request->hasFile('logo')) {
-            $logoPath = $request
-                ->file('logo')
-                ?->store(
-                    'invoice-branding',
-                    'public',
-                );
-        }
+            if ($request->hasFile('logo')) {
+                $logoPath = $request
+                    ->file('logo')
+                    ?->store(
+                        'invoice-branding',
+                        'public',
+                    );
+            }
 
-        $setting->update([
-            'company_name' => $validated['company_name'],
+            $setting->update([
+                'company_name' => $validated['company_name'],
 
-            'company_tagline' => $validated['company_tagline'],
+                'company_tagline' => $validated['company_tagline'],
 
-            'logo_path' => $logoPath,
+                'logo_path' => $logoPath,
 
-            'header_start_color' => $validated['header_start_color'],
+                'header_start_color' => $validated['header_start_color'],
 
-            'header_end_color' => $validated['header_end_color'],
+                'header_end_color' => $validated['header_end_color'],
 
-            'footer_color' => $validated['footer_color'],
+                'footer_color' => $validated['footer_color'],
 
-            'support_email' => $validated['support_email']
-                ?? null,
+                'support_email' => $validated['support_email']
+                    ?? null,
 
-            'footer_credit' => $validated['footer_credit'],
-        ]);
+                'footer_credit' => $validated['footer_credit'],
+            ]);
 
-        if (
-            $oldLogo !== null
-            && $oldLogo !== $logoPath
-        ) {
-            Storage::disk('public')
-                ->delete(
-                    $oldLogo,
-                );
-        }
+            app(BrandingImageDerivativeLifecycle::class)->afterChange(BrandingImageSlot::Invoice);
+
+            if (is_string($oldLogo) && $oldLogo !== $logoPath && BrandingImageSlot::Invoice->accepts($oldLogo)) {
+                DB::afterCommit(static function () use ($oldLogo): void {
+                    Storage::disk('public')->delete($oldLogo);
+                });
+            }
+        });
 
         return back()->with(
             'success',

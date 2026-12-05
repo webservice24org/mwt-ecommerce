@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Frontend;
 
-use App\Domain\Seo\Services\SeoSettingsService;
+use App\Domain\Seo\Repositories\SeoSettingsRepository;
 use App\Domain\Seo\Sitemap\Enums\SitemapType;
 use App\Domain\Seo\Sitemap\Services\SitemapCache;
 use App\Domain\Seo\Sitemap\Services\SitemapCacheKey;
@@ -21,34 +21,25 @@ final class SitemapController extends Controller
         SitemapPlanner $planner,
         SitemapXmlRenderer $renderer,
         SitemapPublicUrlResolver $publicUrl,
-        SeoSettingsService $seoSettings,
+        SeoSettingsRepository $seoSettings,
         SitemapCache $cache,
         SitemapCacheTtl $cacheTtl,
     ): Response {
-        $settings =
-            $seoSettings->get();
-
-        abort_unless(
-            $settings->enableSitemap,
-            404,
-        );
-
         $xml =
             $cache->remember(
                 key: SitemapCacheKey::index(),
 
-                callback: fn (): string => $renderer->renderIndex(
-                    entries: $planner
-                        ->indexEntries(),
+                callback: function () use ($seoSettings, $renderer, $planner, $publicUrl): string {
+                    $settings = $seoSettings->get();
+                    abort_unless($settings->enableSitemap, 404);
 
-                    baseUrl: $publicUrl
-                        ->baseUrl(
-                            $settings,
-                        ),
-                ),
+                    return $renderer->renderIndex(
+                        entries: $planner->indexEntries(),
+                        baseUrl: $publicUrl->baseUrl($settings),
+                    );
+                },
 
-                ttlSeconds: $cacheTtl
-                    ->seconds(),
+                ttlSeconds: fn (): int => $cacheTtl->seconds(),
             );
 
         return $this->xmlResponse(
@@ -61,18 +52,10 @@ final class SitemapController extends Controller
         int $part,
         SitemapPlanner $planner,
         SitemapXmlRenderer $renderer,
-        SeoSettingsService $seoSettings,
+        SeoSettingsRepository $seoSettings,
         SitemapCache $cache,
         SitemapCacheTtl $cacheTtl,
     ): Response {
-        $settings =
-            $seoSettings->get();
-
-        abort_unless(
-            $settings->enableSitemap,
-            404,
-        );
-
         $sitemapType =
             SitemapType::tryFrom(
                 $type,
@@ -91,7 +74,9 @@ final class SitemapController extends Controller
                     partNumber: $part,
                 ),
 
-                callback: function () use ($planner, $renderer, $sitemapType, $part): ?string {
+                callback: function () use ($seoSettings, $planner, $renderer, $sitemapType, $part): ?string {
+                    abort_unless($seoSettings->get()->enableSitemap, 404);
+
                     $sitemapPart =
                         $planner->part(
                             type: $sitemapType,
@@ -111,8 +96,7 @@ final class SitemapController extends Controller
                         );
                 },
 
-                ttlSeconds: $cacheTtl
-                    ->seconds(),
+                ttlSeconds: fn (): int => $cacheTtl->seconds(),
             );
 
         abort_if(

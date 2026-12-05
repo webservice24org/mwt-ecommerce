@@ -38,7 +38,7 @@ final readonly class StorefrontProductDetailData
      */
     public function toArray(): array
     {
-        // Inventory facts remain available to server-side SEO resolvers only.
+        // Inventory facts stay server-side; resolved SEO is serialized separately.
         return [
             'id' => $this->id,
             'name' => $this->name,
@@ -71,8 +71,6 @@ final readonly class StorefrontProductDetailData
                 $this->variants,
             ),
 
-            'meta_title' => $this->metaTitle,
-            'meta_description' => $this->metaDescription,
             'video' => $this->video?->toArray(),
 
         ];

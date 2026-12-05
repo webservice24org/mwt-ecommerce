@@ -30,20 +30,20 @@ final class TechnicalSeoCacheQueryContractTest extends TestCase
             ] as $name => $source
         ) {
             self::assertStringContainsString(
-                'StorefrontCatalogCache',
+                'DurableCacheEpoch',
                 $source,
-                $name.' must keep the shared storefront catalog cache dependency.',
+                $name.' must keep the durable epoch dependency.',
             );
 
             self::assertStringContainsString(
-                '->invalidate()',
+                '->catalogMutation(',
                 $source,
-                $name.' must invalidate cached storefront catalog reads after mutation.',
+                $name.' must rotate the catalog epoch within the mutation transaction.',
             );
         }
     }
 
-    public function test_seo_settings_writes_forget_cached_settings_before_next_read(): void
+    public function test_seo_settings_writes_rotate_durable_epoch_and_clear_request_memo(): void
     {
         $service = $this->source(
             'app/Domain/Seo/Services/SeoSettingsService.php',
@@ -59,11 +59,19 @@ final class TechnicalSeoCacheQueryContractTest extends TestCase
             $service,
         );
 
-        self::assertStringContainsString(
-            '->forget()',
-            $service,
-            'SEO settings mutation must invalidate the cached authoritative settings snapshot.',
-        );
+        $save = $this->methodSlice($service, 'public function save(');
+        $refresh = strpos($save, 'public function refresh(');
+        self::assertNotFalse($refresh);
+        $save = substr($save, 0, $refresh);
+        self::assertStringContainsString('->save(', $save);
+        self::assertStringContainsString('->clearRequestMemo()', $save);
+        self::assertStringNotContainsString('->forget()', $save);
+
+        $repository = $this->source('app/Domain/Seo/Repositories/SeoSettingsRepository.php');
+        self::assertStringContainsString('DB::transaction(', $repository);
+        self::assertStringContainsString('$setting->save();', $repository);
+        self::assertStringContainsString("->rotate('seo')", $repository);
+        self::assertStringNotContainsString('SitemapInvalidator', $service);
     }
 
     public function test_product_detail_query_keeps_cached_dto_and_authoritative_model_paths_separate_and_bounded(): void

@@ -1,3 +1,4 @@
+import type { StorefrontDerivativeCandidate } from '@/Components/Frontend/Media/responsive-image'
 import BrandLogoImage from '@/Components/Frontend/BrandLogoImage'
 import { builderStyleProps } from '@/lib/builderStyle'
 import {
@@ -30,9 +31,10 @@ import type { FooterConfig, FooterValuePropIcon } from '@/types/footer-builder'
 
 interface Props {
     config: FooterConfig
+    logoCandidates?: StorefrontDerivativeCandidate[]
 }
 
-export default function LuxeNewsletterFooter({ config }: Props) {
+export default function LuxeNewsletterFooter({ config, logoCandidates }: Props) {
     const brand = readFooterBrand(config)
 
     const copyright = readFooterCopyright(config)
@@ -89,7 +91,7 @@ export default function LuxeNewsletterFooter({ config }: Props) {
                     <div className="grid min-w-0 grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
                         <div className="min-w-0 max-w-full lg:col-span-5">
                             {brand.display_mode === 'logo' && brand.logo_url ? (
-                                <BrandLogoImage key={brand.logo_url} url={brand.logo_url} name={brandName} className="h-14 w-auto max-w-full object-contain object-left sm:h-16" />
+                                <BrandLogoImage slot="footer" candidates={logoCandidates} key={brand.logo_url} url={brand.logo_url} name={brandName} className="h-14 w-auto max-w-full object-contain object-left sm:h-16" />
                             ) : (
                                 <h2 className="max-w-full [overflow-wrap:anywhere] text-2xl font-black tracking-tight text-white">
                                 {brandName}

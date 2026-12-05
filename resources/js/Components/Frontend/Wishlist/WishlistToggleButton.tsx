@@ -5,6 +5,7 @@ import {
     useState,
 } from 'react'
 
+import { createSharedSubscription } from '@/lib/sharedSubscription'
 import { jsonRequestHeaders } from '@/lib/csrf'
 import {
     dispatchWishlistProductChanged,
@@ -13,6 +14,16 @@ import {
 } from '@/lib/storefrontWishlist'
 import type { PageProps } from '@/types'
 import type { StorefrontWishlist } from '@/types/storefront'
+
+// Keep the header's independent count listener unchanged. All mounted heart
+// buttons share one product/reset listener and one Inertia finish listener.
+const subscribeWishlist = createSharedSubscription<Event>(emit => {
+    window.addEventListener(STOREFRONT_WISHLIST_CHANGED, emit)
+    return () => window.removeEventListener(STOREFRONT_WISHLIST_CHANGED, emit)
+})
+const subscribeFinish = createSharedSubscription<void>(emit =>
+    router.on('finish', () => emit(undefined)),
+)
 
 interface Props {
     productId: number
@@ -115,23 +126,17 @@ export default function WishlistToggleButton({
             )
         }
 
-        window.addEventListener(
-            STOREFRONT_WISHLIST_CHANGED,
-            handleWishlistChanged,
-        )
+        const removeWishlistListener = subscribeWishlist(handleWishlistChanged)
 
         const removeFinishListener =
-            router.on('finish', () => {
+            subscribeFinish(() => {
                 setActiveOverride(
                     null,
                 )
             })
 
         return () => {
-            window.removeEventListener(
-                STOREFRONT_WISHLIST_CHANGED,
-                handleWishlistChanged,
-            )
+            removeWishlistListener()
 
             removeFinishListener()
         }

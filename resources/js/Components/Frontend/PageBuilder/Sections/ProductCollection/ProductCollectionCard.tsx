@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { useProductCardTheme } from '@/lib/useProductCardTheme'
 import ProductCardPurchaseActions from '@/Components/Frontend/Catalog/ProductCardPurchaseActions'
 import ProductImage from '@/Components/Frontend/Catalog/ProductImage'
@@ -10,12 +11,14 @@ interface ProductCollectionCardProps {
     product: StorefrontProductCard
     showPrice: boolean
     showBadges: boolean
+    deferMedia?: boolean
 }
 
-export default function ProductCollectionCard({
+function ProductCollectionCard({
     product,
     showPrice,
     showBadges,
+    deferMedia = false,
 }: ProductCollectionCardProps) {
     const theme = useProductCardTheme()
     const productUrl = `/products/${product.slug}`
@@ -25,9 +28,9 @@ export default function ProductCollectionCard({
             <Link
                 href={productUrl}
                 className="relative block min-w-0 overflow-hidden focus-visible:outline-none"
-                aria-label={`View ${product.name}`}
+                aria-label={`View ${product.name}${showBadges && product.is_featured ? ' — Featured' : ''}`}
             >
-                <div className="aspect-[4/3] overflow-hidden bg-neutral-100">
+                <div className={`aspect-[4/3] overflow-hidden bg-neutral-100${deferMedia ? ' mwt-deferred-card-media' : ''}`}>
                     <ProductImage
                         image={product.image}
                         alt={product.name}
@@ -100,3 +103,5 @@ export default function ProductCollectionCard({
         </article>
     )
 }
+
+export default memo(ProductCollectionCard)

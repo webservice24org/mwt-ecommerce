@@ -9,13 +9,23 @@ use App\Domain\PageBuilder\Enums\PageStatus;
 use App\Domain\PageBuilder\Enums\PageType;
 use App\Domain\PageBuilder\Enums\SectionType;
 use App\Models\Page;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Support\Cache\StorefrontCatalogCache;
+use App\Support\Cache\StorefrontCatalogCacheKey;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\UsesCommittedCacheDatabase;
 use Tests\TestCase;
 
 final class StorefrontHomepageBuilderTest extends TestCase
 {
-    use RefreshDatabase;
+    use UsesCommittedCacheDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->setUpCommittedCacheDatabase();
+    }
 
     public function test_homepage_falls_back_when_no_builder_homepage_exists(): void
     {
@@ -34,7 +44,9 @@ final class StorefrontHomepageBuilderTest extends TestCase
                         'builderPage',
                         null,
                     )
-                    ->has('home'),
+                    ->has('home.featured_products')
+                    ->has('home.new_arrivals')
+                    ->has('home.categories'),
             );
     }
 
@@ -73,6 +85,7 @@ final class StorefrontHomepageBuilderTest extends TestCase
                     ->component(
                         'Frontend/Home',
                     )
+                    ->where('home', null)
                     ->where(
                         'builderPage.id',
                         $homepage->id,
@@ -157,6 +170,7 @@ final class StorefrontHomepageBuilderTest extends TestCase
             ->assertOk()
             ->assertInertia(
                 fn (Assert $page) => $page
+                    ->where('home', null)
                     ->has(
                         'builderPage.sections',
                         0,
@@ -215,6 +229,71 @@ final class StorefrontHomepageBuilderTest extends TestCase
                         'builderPage.sections.1.id',
                         $later->id,
                     ),
+            );
+    }
+
+    public function test_builder_homepage_skips_legacy_cache_population_and_fallback_returns_after_unpublish(): void
+    {
+        config(['cache.storefront_store' => 'array']);
+
+        $homepage = Page::factory()->create([
+            'type' => PageType::Home,
+            'status' => PageStatus::Published,
+            'content_mode' => PageContentMode::Builder,
+            'published_at' => now()->subMinute(),
+        ]);
+
+        $cache = app(StorefrontCatalogCache::class);
+        $key = StorefrontCatalogCacheKey::home();
+
+        $cache->forget($key);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertInertia(
+                fn (Assert $page) => $page
+                    ->where('builderPage.id', $homepage->id)
+                    ->where('home', null),
+            );
+
+        $this->assertFalse(
+            Cache::store('array')->has($cache->key($key)),
+        );
+
+        $homepage->update(['status' => PageStatus::Draft]);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertInertia(
+                fn (Assert $page) => $page
+                    ->where('builderPage', null)
+                    ->has('home.featured_products')
+                    ->has('home.new_arrivals')
+                    ->has('home.categories'),
+            );
+
+        $this->assertTrue(
+            Cache::store('array')->has($cache->key($key)),
+        );
+    }
+
+    public function test_future_builder_homepage_preserves_legacy_fallback(): void
+    {
+        Page::factory()->create([
+            'type' => PageType::Home,
+            'status' => PageStatus::Published,
+            'content_mode' => PageContentMode::Builder,
+            'published_at' => now()->addDay(),
+        ]);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertInertia(
+                fn (Assert $page) => $page
+                    ->where('builderPage', null)
+                    ->has('home.featured_products')
+                    ->has('home.new_arrivals')
+                    ->has('home.categories'),
             );
     }
 

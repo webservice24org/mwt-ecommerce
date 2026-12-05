@@ -92,34 +92,34 @@ final class InventoryOperationsReportController extends Controller
                     ->toArray(),
 
                 'options' => [
-                'statuses' => $this->enumOptions(
-                    ProductStatus::cases(),
-                ),
+                    'statuses' => $this->enumOptions(
+                        ProductStatus::cases(),
+                    ),
 
-                'stock_states' => [
-                [
-                    'value' => 'in_stock',
+                    'stock_states' => [
+                        [
+                            'value' => 'in_stock',
 
-                    'label' => 'In stock',
-                ],
+                            'label' => 'In stock',
+                        ],
 
-                [
-                    'value' => 'low_stock',
+                        [
+                            'value' => 'low_stock',
 
-                    'label' => 'Low stock',
-                ],
+                            'label' => 'Low stock',
+                        ],
 
-                [
-                    'value' => 'out_of_stock',
+                        [
+                            'value' => 'out_of_stock',
 
-                    'label' => 'Out of stock',
-                ],
+                            'label' => 'Out of stock',
+                        ],
 
-                [
-                    'value' => 'negative_stock',
+                        [
+                            'value' => 'negative_stock',
 
-                    'label' => 'Negative stock',
-                ],
+                            'label' => 'Negative stock',
+                        ],
                     ],
                 ],
             ],

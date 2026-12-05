@@ -7,21 +7,19 @@ namespace App\Domain\Catalog\Actions;
 use App\Domain\Catalog\Data\UpdateAttributeValueData;
 use App\Domain\Catalog\Services\AttributeValueSlugGenerator;
 use App\Models\AttributeValue;
-use App\Support\Cache\StorefrontCatalogCache;
-use Illuminate\Support\Facades\DB;
+use App\Support\Cache\DurableCacheEpoch;
 
 final readonly class UpdateAttributeValueAction
 {
     public function __construct(
         private AttributeValueSlugGenerator $slugGenerator,
-        private StorefrontCatalogCache $storefrontCache,
     ) {}
 
     public function execute(
         AttributeValue $value,
         UpdateAttributeValueData $data,
     ): AttributeValue {
-        $updatedValue = DB::transaction(
+        $updatedValue = app(DurableCacheEpoch::class)->catalogMutation(
             function () use (
                 $value,
                 $data,
@@ -45,8 +43,6 @@ final readonly class UpdateAttributeValueAction
                 return $value->refresh();
             },
         );
-
-        $this->storefrontCache->invalidate();
 
         return $updatedValue;
     }

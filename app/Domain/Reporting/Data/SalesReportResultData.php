@@ -63,27 +63,27 @@ final readonly class SalesReportResultData
             ),
 
             'meta' => [
-            'current_page' => $this->currentPage,
+                'current_page' => $this->currentPage,
 
-            'per_page' => $this->perPage,
+                'per_page' => $this->perPage,
 
-            'total' => $this->total,
+                'total' => $this->total,
 
-            'last_page' => $this->lastPage,
+                'last_page' => $this->lastPage,
             ],
 
             'summary' => [
-            'subtotal' => $this->subtotal,
+                'subtotal' => $this->subtotal,
 
-            'discount_total' => $this->discountTotal,
+                'discount_total' => $this->discountTotal,
 
-            'delivery_total' => $this->deliveryTotal,
+                'delivery_total' => $this->deliveryTotal,
 
-            'tax_total' => $this->taxTotal,
+                'tax_total' => $this->taxTotal,
 
-            'grand_total' => $this->grandTotal,
+                'grand_total' => $this->grandTotal,
 
-            'items_quantity' => $this->itemsQuantity,
+                'items_quantity' => $this->itemsQuantity,
             ],
         ];
     }

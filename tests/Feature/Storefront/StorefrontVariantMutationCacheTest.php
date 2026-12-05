@@ -13,17 +13,19 @@ use App\Domain\Catalog\Enums\ProductType;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Support\Cache\StorefrontCatalogCache;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Tests\Concerns\UsesCommittedCacheDatabase;
 use Tests\TestCase;
 
 final class StorefrontVariantMutationCacheTest extends TestCase
 {
-    use RefreshDatabase;
+    use UsesCommittedCacheDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->setUpCommittedCacheDatabase();
 
         Cache::flush();
     }

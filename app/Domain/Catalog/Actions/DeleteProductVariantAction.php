@@ -7,20 +7,18 @@ namespace App\Domain\Catalog\Actions;
 use App\Domain\Catalog\Services\ProductVariantIntegrityService;
 use App\Models\Product;
 use App\Models\ProductVariant;
-use App\Support\Cache\StorefrontCatalogCache;
-use Illuminate\Support\Facades\DB;
+use App\Support\Cache\DurableCacheEpoch;
 
 final readonly class DeleteProductVariantAction
 {
     public function __construct(
         private ProductVariantIntegrityService $integrity,
-        private StorefrontCatalogCache $storefrontCache,
     ) {}
 
     public function execute(
         ProductVariant $variant,
     ): void {
-        DB::transaction(
+        app(DurableCacheEpoch::class)->catalogMutation(
             function () use ($variant): void {
                 $product = Product::query()
                     ->whereKey($variant->product_id)
@@ -50,6 +48,5 @@ final readonly class DeleteProductVariantAction
             },
         );
 
-        $this->storefrontCache->invalidate();
     }
 }

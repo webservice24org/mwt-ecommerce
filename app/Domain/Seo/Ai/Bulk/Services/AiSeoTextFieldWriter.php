@@ -10,6 +10,7 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Page;
 use App\Models\Product;
+use App\Support\Cache\DurableCacheEpoch;
 use DomainException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
@@ -86,6 +87,25 @@ final readonly class AiSeoTextFieldWriter
     }
 
     public function write(
+        Product|Category|Brand|Page $entity,
+        AiSeoSuggestionField $field,
+        string $value,
+    ): void {
+        // The bulk application service owns the outer compare-and-set transaction.
+        // Catalog entities also feed cached DTOs/models; rotate atomically with every
+        // allowed text write, including social metadata. Page reads are authoritative.
+        if ($entity instanceof Page) {
+            $this->persist($entity, $field, $value);
+
+            return;
+        }
+
+        app(DurableCacheEpoch::class)->catalogMutation(function () use ($entity, $field, $value): void {
+            $this->persist($entity, $field, $value);
+        });
+    }
+
+    private function persist(
         Product|Category|Brand|Page $entity,
         AiSeoSuggestionField $field,
         string $value,

@@ -422,16 +422,16 @@ final readonly class GetMerchantReadinessAdminPageQuery
             ),
 
             'feed_states' => [
-            [
-                'value' => 'eligible',
+                [
+                    'value' => 'eligible',
 
-                'label' => 'Feed eligible',
-            ],
-            [
-                'value' => 'excluded',
+                    'label' => 'Feed eligible',
+                ],
+                [
+                    'value' => 'excluded',
 
-                'label' => 'Excluded',
-            ],
+                    'label' => 'Excluded',
+                ],
             ],
 
             'availabilities' => array_map(

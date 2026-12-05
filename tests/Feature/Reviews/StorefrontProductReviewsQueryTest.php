@@ -10,10 +10,12 @@ use App\Models\Product;
 use App\Models\ProductReview;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\MeasuresDatabaseQueries;
 use Tests\TestCase;
 
 final class StorefrontProductReviewsQueryTest extends TestCase
 {
+    use MeasuresDatabaseQueries;
     use RefreshDatabase;
 
     public function test_only_approved_reviews_are_public_and_aggregated(): void
@@ -919,5 +921,160 @@ final class StorefrontProductReviewsQueryTest extends TestCase
             ],
             $ratings,
         );
+    }
+
+    public function test_empty_approved_summary_and_paginator_use_one_query(): void
+    {
+        $product = Product::factory()->create();
+
+        ProductReview::factory()->create([
+            'product_id' => $product->id,
+            'status' => ProductReviewStatus::Pending,
+        ]);
+
+        $query = app(StorefrontProductReviewsQuery::class);
+        $measurement = $this->measureDatabaseQueries(
+            fn () => $query->get($product, perPage: 3, page: 1),
+        );
+
+        $this->assertSame(1, $measurement['count']);
+        $this->assertSame(0, $measurement['result']['summary']['review_count']);
+        $this->assertSame(0, $measurement['result']['reviews']['total']);
+        $this->assertSame([], $measurement['result']['reviews']['data']);
+    }
+
+    public function test_nonempty_review_page_uses_three_queries_with_full_summary(): void
+    {
+        $product = Product::factory()->create();
+
+        foreach ([5, 5, 4, 3, 2] as $rating) {
+            ProductReview::factory()->approved()->create([
+                'product_id' => $product->id,
+                'rating' => $rating,
+            ]);
+        }
+
+        ProductReview::factory()->rejected()->create([
+            'product_id' => $product->id,
+            'rating' => 1,
+        ]);
+
+        $query = app(StorefrontProductReviewsQuery::class);
+        $measurement = $this->measureDatabaseQueries(
+            fn () => $query->get($product, perPage: 3, page: 2),
+        );
+
+        $result = $measurement['result'];
+
+        $this->assertSame(3, $measurement['count']);
+        $this->assertSame(5, $result['summary']['review_count']);
+        $this->assertSame(3.8, $result['summary']['average_rating']);
+        $this->assertSame(5, $result['reviews']['total']);
+        $this->assertSame(2, $result['reviews']['current_page']);
+        $this->assertSame(2, $result['reviews']['last_page']);
+        $this->assertCount(2, $result['reviews']['data']);
+        $this->assertSame([2, 1, 1, 1, 0], array_column($result['summary']['distribution'], 'count'));
+        $this->assertSame([40.0, 20.0, 20.0, 20.0, 0.0], array_column($result['summary']['distribution'], 'percentage'));
+    }
+
+    public function test_out_of_range_review_page_uses_two_queries(): void
+    {
+        $product = Product::factory()->create();
+
+        ProductReview::factory()->approved()->create([
+            'product_id' => $product->id,
+        ]);
+
+        $query = app(StorefrontProductReviewsQuery::class);
+        $measurement = $this->measureDatabaseQueries(
+            fn () => $query->get($product, perPage: 3, page: 2),
+        );
+
+        $this->assertSame(2, $measurement['count']);
+        $this->assertSame(1, $measurement['result']['summary']['review_count']);
+        $this->assertSame(1, $measurement['result']['reviews']['total']);
+        $this->assertSame(2, $measurement['result']['reviews']['current_page']);
+        $this->assertSame(1, $measurement['result']['reviews']['last_page']);
+        $this->assertSame([], $measurement['result']['reviews']['data']);
+    }
+
+    public function test_moderation_changes_are_visible_on_next_query(): void
+    {
+        $product = Product::factory()->create();
+
+        $review = ProductReview::factory()->approved()->create([
+            'product_id' => $product->id,
+        ]);
+
+        $query = app(StorefrontProductReviewsQuery::class);
+        $this->assertSame(1, $query->get($product)['summary']['review_count']);
+
+        $review->update(['status' => ProductReviewStatus::Rejected]);
+
+        $result = $query->get($product);
+        $this->assertSame(0, $result['summary']['review_count']);
+        $this->assertSame(0, $result['reviews']['total']);
+        $this->assertSame([], $result['reviews']['data']);
+    }
+
+    public function test_shared_aggregate_keeps_two_decimal_precision_without_extra_queries(): void
+    {
+        $product = Product::factory()->create();
+
+        foreach ([5, 5, 4] as $rating) {
+            ProductReview::factory()->approved()->create([
+                'product_id' => $product->id,
+                'rating' => $rating,
+            ]);
+        }
+
+        ProductReview::factory()->rejected()->create([
+            'product_id' => $product->id,
+            'rating' => 1,
+        ]);
+
+        $query = app(StorefrontProductReviewsQuery::class);
+        $measurement = $this->measureDatabaseQueries(
+            fn () => $query->getWithAggregate($product, perPage: 2, page: 1),
+        );
+
+        $result = $measurement['result'];
+        $this->assertSame(3, $measurement['count']);
+        $this->assertSame(4.7, $result['page']['summary']['average_rating']);
+        $this->assertSame(3, $result['page']['reviews']['total']);
+        $this->assertNotNull($result['aggregate']);
+        $this->assertSame(4.67, $result['aggregate']->ratingValue);
+        $this->assertSame(3, $result['aggregate']->reviewCount);
+        $this->assertSame($query->get($product, perPage: 2, page: 1), $result['page']);
+    }
+
+    public function test_shared_aggregate_is_fresh_and_isolated_by_product(): void
+    {
+        $product = Product::factory()->create();
+        $other = Product::factory()->create();
+        $review = ProductReview::factory()->approved()->create([
+            'product_id' => $product->id,
+            'rating' => 5,
+        ]);
+        ProductReview::factory()->approved()->create([
+            'product_id' => $other->id,
+            'rating' => 2,
+        ]);
+
+        $query = app(StorefrontProductReviewsQuery::class);
+        $first = $query->getWithAggregate($product);
+        $this->assertNotNull($first['aggregate']);
+        $this->assertSame(5.0, $first['aggregate']->ratingValue);
+        $otherResult = $query->getWithAggregate($other);
+        $this->assertNotNull($otherResult['aggregate']);
+        $this->assertSame(2.0, $otherResult['aggregate']->ratingValue);
+
+        $review->update(['status' => ProductReviewStatus::Rejected]);
+
+        $measurement = $this->measureDatabaseQueries(fn () => $query->getWithAggregate($product));
+        $this->assertSame(1, $measurement['count']);
+        $this->assertNull($measurement['result']['aggregate']);
+        $this->assertSame(0, $measurement['result']['page']['summary']['review_count']);
+        $this->assertSame([], $measurement['result']['page']['reviews']['data']);
     }
 }

@@ -46,8 +46,21 @@ final readonly class StorefrontRelatedProductsQuery
             $related = $related->merge($sameBrand);
         }
 
+        // Select both groups first, then load card relationships once.
+        $related->load([
+            'brand',
+            'primaryImage',
+            'variants' => static fn ($query) => $query
+                ->where('is_active', true)
+                ->orderByDesc('is_default')
+                ->orderBy('position')
+                ->orderBy('id'),
+        ]);
+
+        $candidatesByImage = $this->productData->cardCandidates($related);
+
         return $related
-            ->map(fn (Product $candidate): array => $this->productData->card($candidate)->toArray())
+            ->map(fn (Product $candidate): array => $this->productData->card($candidate, $candidatesByImage)->toArray())
             ->values()
             ->all();
     }
@@ -62,15 +75,6 @@ final readonly class StorefrontRelatedProductsQuery
         return Product::query()
             ->published()
             ->where('products.id', '<>', $product->id)
-            ->with([
-                'brand',
-                'primaryImage',
-                'variants' => static fn ($query) => $query
-                    ->where('is_active', true)
-                    ->orderByDesc('is_default')
-                    ->orderBy('position')
-                    ->orderBy('id'),
-            ])
             ->latest('published_at')
             ->latest('id');
     }

@@ -133,13 +133,35 @@ final class HeaderAccountPopupRegressionTest extends TestCase
         );
 
         $this->assertStringContainsString(
-            "href={route('password.request')}",
+            'href="/forgot-password"',
             $source,
         );
 
         $this->assertStringContainsString(
-            'Create account',
+            'href={registerUrl}',
             $source,
+        );
+
+        $mobileSource = $this->source('MobileMenuRuntime.tsx');
+
+        $this->assertStringContainsString(
+            "resolveGuestAccountUrl(config.actions.account.guest_login_url, '/login')",
+            $mobileSource,
+        );
+
+        $this->assertStringContainsString(
+            "config.actions.account.guest_register_url,\n        '/register',",
+            $mobileSource,
+        );
+
+        $this->assertStringContainsString(
+            "href={route('password.request')}",
+            $mobileSource,
+        );
+
+        $this->assertStringContainsString(
+            'Create account',
+            $mobileSource,
         );
     }
 
@@ -190,7 +212,7 @@ final class HeaderAccountPopupRegressionTest extends TestCase
 
     public function test_mobile_account_experience_keeps_dedicated_responsive_boundary(): void
     {
-        $source = $this->source();
+        $source = $this->source('MobileMenuRuntime.tsx');
 
         $this->assertStringContainsString(
             'function MobileAccountSection({',
@@ -225,7 +247,7 @@ final class HeaderAccountPopupRegressionTest extends TestCase
 
     public function test_account_popup_does_not_reintroduce_hard_coded_customer_action_urls(): void
     {
-        $source = $this->source();
+        $source = $this->source().$this->source('MobileMenuRuntime.tsx');
 
         $this->assertStringNotContainsString(
             'href="/account"',
@@ -243,10 +265,10 @@ final class HeaderAccountPopupRegressionTest extends TestCase
         );
     }
 
-    private function source(): string
+    private function source(string $file = 'MegaMenuHeader.tsx'): string
     {
         $path = base_path(
-            'resources/js/Components/Frontend/HeaderBuilder/MegaMenuHeader.tsx',
+            'resources/js/Components/Frontend/HeaderBuilder/'.$file,
         );
 
         $contents = file_get_contents(

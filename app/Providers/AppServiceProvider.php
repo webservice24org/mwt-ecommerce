@@ -23,13 +23,6 @@ use App\Domain\Shipping\Providers\ShippingProviderRegistry;
 use App\Domain\Shipping\Providers\SteadfastShippingProvider;
 use App\Domain\Shipping\Services\PathaoShippingProviderFactory;
 use App\Domain\Shipping\Services\SteadfastShippingProviderFactory;
-use App\Models\Brand;
-use App\Models\Category;
-use App\Models\Page;
-use App\Models\Product;
-use App\Models\SeoMeta;
-use App\Observers\SitemapEntityObserver;
-use App\Observers\SitemapSeoMetaObserver;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Request;
@@ -214,24 +207,26 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Product::observe(
-            SitemapEntityObserver::class,
+        // Keep the global stylesheet URL consistent with Vite's
+        // production dynamic-import stylesheet references.
+        Vite::createAssetPathsUsing(
+            static function (string $path, ?bool $secure = null): string {
+                $url = asset($path, $secure);
+
+                if (
+                    preg_match(
+                        '~\Abuild/assets/app-[A-Za-z0-9_-]{8}\.css\z~',
+                        $path,
+                    ) === 1
+                    && $url === request()->getSchemeAndHttpHost().'/'.$path
+                ) {
+                    return '/'.$path;
+                }
+
+                return $url;
+            },
         );
 
-        Category::observe(
-            SitemapEntityObserver::class,
-        );
-
-        Brand::observe(
-            SitemapEntityObserver::class,
-        );
-
-        Page::observe(
-            SitemapEntityObserver::class,
-        );
-        SeoMeta::observe(
-            SitemapSeoMetaObserver::class,
-        );
         RateLimiter::for(
             'admin-login',
             function (Request $request): Limit {
@@ -268,8 +263,5 @@ class AppServiceProvider extends ServiceProvider
             },
         );
 
-        Vite::prefetch(
-            concurrency: 3,
-        );
     }
 }

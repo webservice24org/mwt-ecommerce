@@ -6,14 +6,12 @@ namespace App\Domain\Seo\Services;
 
 use App\Domain\Seo\Data\SeoSettingsData;
 use App\Domain\Seo\Repositories\SeoSettingsRepository;
-use App\Domain\Seo\Sitemap\Services\SitemapInvalidator;
 
 final readonly class SeoSettingsService
 {
     public function __construct(
         private SeoSettingsRepository $repository,
         private SeoSettingsCache $cache,
-        private readonly SitemapInvalidator $sitemapInvalidator,
     ) {}
 
     public function get(): SeoSettingsData
@@ -39,10 +37,7 @@ final readonly class SeoSettingsService
 
         $this
             ->cache
-            ->forget();
-        $this
-            ->sitemapInvalidator
-            ->invalidate();
+            ->clearRequestMemo();
 
         return $saved;
     }

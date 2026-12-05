@@ -1,3 +1,5 @@
+import type { StorefrontDerivativeCandidate } from '@/Components/Frontend/Media/responsive-image'
+
 export type StorefrontProductType = 'simple' | 'variable'
 
 export interface StorefrontPricing {
@@ -20,6 +22,7 @@ export interface StorefrontImage {
     alt: string | null
     width: number | null
     height: number | null
+    candidates?: StorefrontDerivativeCandidate[]
 }
 
 export interface StorefrontBrand {
@@ -84,9 +87,6 @@ export interface StorefrontProductDetail {
     images: StorefrontImage[]
     video: StorefrontVideo | null
     variants: StorefrontVariant[]
-
-    meta_title: string | null
-    meta_description: string | null
 }
 
 export interface PaginationLink {
@@ -117,6 +117,7 @@ export interface StorefrontCategoryDetail {
     slug: string
     description: string | null
     image_url: string | null
+    candidates?: StorefrontDerivativeCandidate[]
     meta_title: string | null
     meta_description: string | null
 }
@@ -249,6 +250,7 @@ export interface StorefrontBrandDetail {
     slug: string
     description: string | null
     logo_url: string | null
+    candidates?: StorefrontDerivativeCandidate[]
     meta_title: string | null
     meta_description: string | null
 }

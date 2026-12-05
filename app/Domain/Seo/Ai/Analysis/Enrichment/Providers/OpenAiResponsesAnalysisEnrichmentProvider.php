@@ -209,31 +209,31 @@ final class OpenAiResponsesAnalysisEnrichmentProvider implements AiSeoAnalysisEn
                         ),
 
                         'items' => [
-                        'type' => 'object',
+                            'type' => 'object',
 
-                        'additionalProperties' => false,
+                            'additionalProperties' => false,
 
-                        'properties' => [
-                            'finding_id' => [
-                                'type' => 'string',
+                            'properties' => [
+                                'finding_id' => [
+                                    'type' => 'string',
 
-                                'enum' => $findingIds,
+                                    'enum' => $findingIds,
+                                ],
+
+                                'explanation' => [
+                                    'type' => 'string',
+                                ],
+
+                                'action' => [
+                                    'type' => 'string',
+                                ],
                             ],
 
-                            'explanation' => [
-                                'type' => 'string',
+                            'required' => [
+                                'finding_id',
+                                'explanation',
+                                'action',
                             ],
-
-                            'action' => [
-                                'type' => 'string',
-                            ],
-                        ],
-
-                        'required' => [
-                            'finding_id',
-                            'explanation',
-                            'action',
-                        ],
                         ],
                     ],
                 ],

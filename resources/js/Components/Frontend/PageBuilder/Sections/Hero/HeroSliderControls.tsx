@@ -50,7 +50,7 @@ export default function HeroSliderControls({
 
             {showDots && (
                 <div
-                    className="absolute bottom-5 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2"
+                    className="absolute bottom-2 left-1/2 z-30 flex w-max max-w-[calc(100%-2rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-1"
                     role="group"
                     aria-label="Choose slide"
                 >
@@ -66,10 +66,15 @@ export default function HeroSliderControls({
                                 aria-label={`Go to slide ${index + 1}`}
                                 aria-current={active ? 'true' : undefined}
                                 onClick={() => onSelect(index)}
-                                className={`h-2.5 rounded-full transition-all ${
-                                    active ? 'w-7 bg-white' : 'w-2.5 bg-white/50 hover:bg-white/75'
-                                }`}
-                            />
+                                className="group flex h-8 w-8 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                            >
+                                <span
+                                    aria-hidden="true"
+                                    className={`h-2.5 rounded-full transition-all ${
+                                        active ? 'w-7 bg-white' : 'w-2.5 bg-white/50 group-hover:bg-white/75'
+                                    }`}
+                                />
+                            </button>
                         )
                     })}
                 </div>

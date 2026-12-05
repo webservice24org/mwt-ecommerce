@@ -10,8 +10,7 @@ use App\Domain\Catalog\Services\ProductVideoStorageService;
 use App\Domain\Catalog\Services\ProductVideoUrlService;
 use App\Models\Product;
 use App\Models\ProductVideo;
-use App\Support\Cache\StorefrontCatalogCache;
-use Illuminate\Support\Facades\DB;
+use App\Support\Cache\DurableCacheEpoch;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -20,7 +19,6 @@ final readonly class SaveProductVideoAction
     public function __construct(
         private ProductVideoStorageService $storage,
         private ProductVideoUrlService $urls,
-        private StorefrontCatalogCache $storefrontCache,
     ) {}
 
     /**
@@ -60,7 +58,7 @@ final readonly class SaveProductVideoAction
         $oldUploadedPath = null;
 
         try {
-            $result = DB::transaction(
+            $result = app(DurableCacheEpoch::class)->catalogMutation(
                 function () use (
                     $product,
                     $data,
@@ -132,8 +130,6 @@ final readonly class SaveProductVideoAction
 
             throw $exception;
         }
-
-        $this->storefrontCache->invalidate();
 
         if (
             $oldUploadedPath !== null

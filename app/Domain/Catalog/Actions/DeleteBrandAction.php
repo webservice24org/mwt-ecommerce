@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Catalog\Actions;
 
 use App\Models\Brand;
-use App\Support\Cache\StorefrontCatalogCache;
+use App\Support\Cache\DurableCacheEpoch;
 use App\Support\Media\ImageStorageService;
 use Illuminate\Support\Facades\DB;
 
@@ -13,23 +13,20 @@ final readonly class DeleteBrandAction
 {
     public function __construct(
         private ImageStorageService $imageStorage,
-        private StorefrontCatalogCache $storefrontCache,
     ) {}
 
     public function execute(Brand $brand): void
     {
-        $logoPath = $brand->logo_path;
+        $logoPath = app(DurableCacheEpoch::class)->catalogMutation(
+            static function () use ($brand): ?string {
+                $locked = Brand::query()->whereKey($brand->id)->lockForUpdate()->firstOrFail();
+                $path = $locked->logo_path;
+                $locked->delete();
 
-        DB::transaction(
-            static function () use ($brand): void {
-                $brand->delete();
+                return $path;
             },
         );
 
-        $this->storefrontCache->invalidate();
-
-        $this->imageStorage->delete(
-            $logoPath,
-        );
+        DB::afterCommit(fn () => $this->imageStorage->delete($logoPath));
     }
 }

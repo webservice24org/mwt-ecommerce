@@ -1,3 +1,5 @@
+import BuilderResponsiveImage, { BuilderImageContext } from '../../Shared/BuilderResponsiveImage'
+import { useContext } from 'react'
 import { Link } from '@inertiajs/react'
 
 import type { HeroAlignment, HeroButton, HeroConfig, HeroSlide } from './types'
@@ -31,6 +33,7 @@ const alignmentClasses: Record<
 
 export default function StaticHero({ config }: Props) {
     const slide = config.slides[0]
+    const critical = useContext(BuilderImageContext)?.criticalHero === true
 
     if (!slide) {
         return null
@@ -46,7 +49,7 @@ export default function StaticHero({ config }: Props) {
                 backgroundColor: slide.background_color ?? '#171717',
             }}
         >
-            <HeroBackground slide={slide} />
+            <HeroBackground slide={slide} critical={critical} />
 
             <div className="relative z-10 flex min-h-[420px] items-center px-6 py-16 sm:min-h-[500px] sm:px-10 sm:py-20 lg:min-h-[560px] lg:px-16">
                 <div
@@ -89,14 +92,19 @@ export default function StaticHero({ config }: Props) {
     )
 }
 
-function HeroBackground({ slide }: { slide: HeroSlide }) {
+function HeroBackground({ slide, critical }: { slide: HeroSlide; critical: boolean }) {
     if (!slide.background_image) {
         return null
     }
 
     return (
         <>
-            <img
+            <BuilderResponsiveImage
+                target={1920}
+                priority={critical}
+                loading={critical ? 'eager' : undefined}
+                decoding={critical ? 'async' : undefined}
+                sizes="100vw"
                 src={slide.background_image}
                 alt=""
                 aria-hidden="true"

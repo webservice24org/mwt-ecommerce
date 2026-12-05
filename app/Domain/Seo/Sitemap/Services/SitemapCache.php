@@ -4,149 +4,103 @@ declare(strict_types=1);
 
 namespace App\Domain\Seo\Sitemap\Services;
 
+use App\Support\Cache\DurableCacheEpoch;
 use Closure;
-use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+use Throwable;
 
 final class SitemapCache
 {
-    private const VERSION_KEY =
-        'seo:sitemap:version';
-
-    public const DEFAULT_TTL_SECONDS =
-        3600;
+    public const DEFAULT_TTL_SECONDS = 3600;
 
     /**
-     * @template TCacheValue
+     * @template TValue
      *
-     * @param  Closure(): TCacheValue  $callback
-     * @return TCacheValue
+     * @param  Closure(): TValue  $callback
+     * @param  int|(Closure(): int)|null  $ttlSeconds
+     * @return TValue
      */
-    public function remember(
-        string $key,
-        Closure $callback,
-        ?int $ttlSeconds = null,
-    ): mixed {
-        return $this
-            ->repository()
-            ->remember(
-                $this->key(
-                    $key,
-                ),
-                $ttlSeconds
-                ?? self::DEFAULT_TTL_SECONDS,
-                $callback,
-            );
-    }
+    public function remember(string $key, Closure $callback, int|Closure|null $ttlSeconds = null): mixed
+    {
+        if (DB::connection()->transactionLevel() > 0) {
+            return $callback();
+        }
 
-    /**
-     * @template TCacheValue
-     *
-     * @param  Closure(): (TCacheValue|null)  $callback
-     * @return TCacheValue|null
-     */
-    public function rememberNotNull(
-        string $key,
-        Closure $callback,
-        ?int $ttlSeconds = null,
-    ): mixed {
-        $cacheKey =
-            $this->key(
-                $key,
-            );
+        // Capture the authoritative namespace before reading any sitemap inputs.
+        $cacheKey = $this->key($key);
+        try {
+            $repository = Cache::store();
+            $cached = $repository->get($cacheKey);
+        } catch (Throwable) {
+            $this->reportCacheFailure();
 
-        $cached =
-            $this
-                ->repository()
-                ->get(
-                    $cacheKey,
-                );
+            return $callback();
+        }
 
         if ($cached !== null) {
-            /** @var TCacheValue $cached */
+            /** @var TValue $cached */
             return $cached;
         }
 
-        $value =
-            $callback();
+        $started = hrtime(true);
+        $ttl = $ttlSeconds instanceof Closure ? $ttlSeconds() : ($ttlSeconds ?? self::DEFAULT_TTL_SECONDS);
+        if ($ttl < 1) {
+            throw new RuntimeException('Sitemap cache TTL must be positive.');
+        }
 
-        if ($value !== null) {
-            $this
-                ->repository()
-                ->put(
-                    $cacheKey,
-                    $value,
-                    $ttlSeconds
-                    ?? self::DEFAULT_TTL_SECONDS,
-                );
+        // Account for render time so scheduled publication cannot extend this TTL.
+        $value = $callback();
+        $remaining = $ttl - (int) ceil((hrtime(true) - $started) / 1_000_000_000);
+
+        if ($value !== null && $remaining > 0) {
+            try {
+                if (! $repository->put($cacheKey, $value, $remaining)) {
+                    $this->reportCacheFailure();
+                }
+            } catch (Throwable) {
+                $this->reportCacheFailure();
+            }
         }
 
         return $value;
     }
 
+    /**
+     * @template TValue
+     *
+     * @param  Closure(): (TValue|null)  $callback
+     * @param  int|(Closure(): int)|null  $ttlSeconds
+     * @return TValue|null
+     */
+    public function rememberNotNull(string $key, Closure $callback, int|Closure|null $ttlSeconds = null): mixed
+    {
+        return $this->remember($key, $callback, $ttlSeconds);
+    }
+
+    // Explicit/manual invalidation only. Source writes are covered by triggers.
     public function invalidate(): void
     {
-        $repository =
-            $this->repository();
-
-        if (
-            ! $repository->has(
-                self::VERSION_KEY,
-            )
-        ) {
-            $repository->forever(
-                self::VERSION_KEY,
-                2,
-            );
-
-            return;
-        }
-
-        $repository->increment(
-            self::VERSION_KEY,
-        );
+        DB::transaction(fn (): string => app(DurableCacheEpoch::class)->rotate('sitemap'));
     }
 
     public function version(): int
     {
-        $repository =
-            $this->repository();
-
-        $version =
-            $repository->get(
-                self::VERSION_KEY,
-            );
-
-        if (
-            is_int($version)
-            && $version >= 1
-        ) {
-            return $version;
-        }
-
-        $repository->forever(
-            self::VERSION_KEY,
-            1,
-        );
-
-        return 1;
+        return app(DurableCacheEpoch::class)->version('sitemap');
     }
 
-    public function key(
-        string $key,
-    ): string {
-        return sprintf(
-            'seo:sitemap:v%d:%s',
-            $this->version(),
-            ltrim(
-                $key,
-                ':',
-            ),
-        );
-    }
-
-    private function repository(): Repository
+    public function key(string $key): string
     {
-        return Cache::store();
+        return app(DurableCacheEpoch::class)->key('sitemap', ltrim($key, ':'));
+    }
+
+    private function reportCacheFailure(): void
+    {
+        try {
+            report(new RuntimeException('Sitemap cache access failed; authoritative read retained.'));
+        } catch (Throwable) {
+            // Reporting must not prevent authoritative delivery.
+        }
     }
 }

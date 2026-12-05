@@ -5,10 +5,17 @@ declare(strict_types=1);
 namespace App\Domain\PageBuilder\Actions;
 
 use App\Domain\PageBuilder\Data\UpdatePageData;
+use App\Domain\PageBuilder\Enums\PageContentMode;
+use App\Domain\PageBuilder\Services\ClassicPageContentService;
+use App\Domain\PageBuilder\Services\ClassicPageMediaService;
+use App\Domain\PageBuilder\Services\HeroImageDerivativeLifecycle;
 use App\Domain\PageBuilder\Services\PageIntegrityService;
+use App\Domain\PageBuilder\Services\PromotionalBannerDerivativeLifecycle;
+use App\Domain\PageBuilder\Services\SectionImageDerivativeLifecycle;
 use App\Domain\Seo\Data\EntitySeoData;
 use App\Domain\Seo\Repositories\EntitySeoRepository;
 use App\Models\Page;
+use App\Support\Media\Derivatives\EditorImageDerivativeLifecycle;
 use App\Support\Slugs\UniqueSlugGenerator;
 use Illuminate\Support\Facades\DB;
 
@@ -18,6 +25,11 @@ final readonly class UpdatePageAction
         private UniqueSlugGenerator $slugGenerator,
         private PageIntegrityService $integrity,
         private EntitySeoRepository $seoRepository,
+        private ClassicPageContentService $classicContent,
+        private ClassicPageMediaService $classicMedia,
+        private PromotionalBannerDerivativeLifecycle $bannerDerivatives,
+        private HeroImageDerivativeLifecycle $heroDerivatives,
+        private SectionImageDerivativeLifecycle $sectionDerivatives,
     ) {}
 
     public function execute(
@@ -70,7 +82,11 @@ final readonly class UpdatePageAction
 
                     'content_mode' => $data->contentMode,
 
-                    'content' => $data->content,
+                    'content' => $this->classicMedia->persist(
+                        $this->classicContent->sanitize($data->content),
+                        $lockedPage->id,
+                        $lockedPage->content,
+                    ),
 
                     'meta_title' => $data->metaTitle,
 
@@ -88,9 +104,17 @@ final readonly class UpdatePageAction
                         $data->layout;
                 }
 
+                $wasBuilder = $lockedPage->content_mode === PageContentMode::Builder;
+
                 $lockedPage->update(
                     $attributes,
                 );
+
+                if ($wasBuilder && $data->contentMode !== PageContentMode::Builder) {
+                    $this->bannerDerivatives->revokeForPage($lockedPage->id);
+                    $this->heroDerivatives->revokeForPage($lockedPage->id);
+                    $this->sectionDerivatives->revokeForPage($lockedPage->id);
+                }
 
                 if (
                     $seo !== null
@@ -102,6 +126,8 @@ final readonly class UpdatePageAction
                             $seo,
                         );
                 }
+
+                app(EditorImageDerivativeLifecycle::class)->afterPageChange($lockedPage);
 
                 return $lockedPage
                     ->refresh()

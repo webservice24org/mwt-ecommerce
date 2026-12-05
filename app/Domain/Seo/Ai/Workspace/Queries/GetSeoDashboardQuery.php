@@ -52,26 +52,26 @@ final class GetSeoDashboardQuery
             'coverage' => $coverage,
 
             'charts' => [
-            'score_bands' => $this->scoreBands(
-                $latestAnalyses,
-            ),
+                'score_bands' => $this->scoreBands(
+                    $latestAnalyses,
+                ),
 
-            'grade_distribution' => $this->gradeDistribution(
-                $latestAnalyses,
-            ),
+                'grade_distribution' => $this->gradeDistribution(
+                    $latestAnalyses,
+                ),
 
-            'entity_type_averages' => $this->entityTypeAverages(
-                $latestAnalyses,
-            ),
+                'entity_type_averages' => $this->entityTypeAverages(
+                    $latestAnalyses,
+                ),
 
-            'finding_categories' => $this->findingCategories(
-                $latestAnalyses,
-            ),
+                'finding_categories' => $this->findingCategories(
+                    $latestAnalyses,
+                ),
 
-            'enrichment_statuses' => $this->enrichmentStatuses(
-                $latestAnalyses,
-                $enrichmentsByAnalysis,
-            ),
+                'enrichment_statuses' => $this->enrichmentStatuses(
+                    $latestAnalyses,
+                    $enrichmentsByAnalysis,
+                ),
             ],
 
             'classic' => [
@@ -94,35 +94,35 @@ final class GetSeoDashboardQuery
                 'entity_type' => $entityType,
 
                 'available_entity_types' => [
-                [
-                    'value' => '',
+                    [
+                        'value' => '',
 
-                    'label' => 'All entities',
-                ],
+                        'label' => 'All entities',
+                    ],
 
-                [
-                    'value' => 'product',
+                    [
+                        'value' => 'product',
 
-                    'label' => 'Products',
-                ],
+                        'label' => 'Products',
+                    ],
 
-                [
-                    'value' => 'category',
+                    [
+                        'value' => 'category',
 
-                    'label' => 'Categories',
-                ],
+                        'label' => 'Categories',
+                    ],
 
-                [
-                    'value' => 'brand',
+                    [
+                        'value' => 'brand',
 
-                    'label' => 'Brands',
-                ],
+                        'label' => 'Brands',
+                    ],
 
-                [
-                    'value' => 'page',
+                    [
+                        'value' => 'page',
 
-                    'label' => 'Pages',
-                ],
+                        'label' => 'Pages',
+                    ],
                 ],
             ],
         ];

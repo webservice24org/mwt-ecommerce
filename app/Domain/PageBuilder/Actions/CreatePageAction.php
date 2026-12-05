@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Domain\PageBuilder\Actions;
 
 use App\Domain\PageBuilder\Data\CreatePageData;
+use App\Domain\PageBuilder\Services\ClassicPageContentService;
+use App\Domain\PageBuilder\Services\ClassicPageMediaService;
 use App\Domain\PageBuilder\Services\PageIntegrityService;
 use App\Domain\Seo\Data\EntitySeoData;
 use App\Domain\Seo\Repositories\EntitySeoRepository;
 use App\Models\Page;
+use App\Support\Media\Derivatives\EditorImageDerivativeLifecycle;
 use App\Support\Slugs\UniqueSlugGenerator;
 use Illuminate\Support\Facades\DB;
 
@@ -18,6 +21,8 @@ final readonly class CreatePageAction
         private UniqueSlugGenerator $slugGenerator,
         private PageIntegrityService $integrity,
         private EntitySeoRepository $seoRepository,
+        private ClassicPageContentService $classicContent,
+        private ClassicPageMediaService $classicMedia,
     ) {}
 
     public function execute(
@@ -44,6 +49,9 @@ final readonly class CreatePageAction
                             $data->title,
                         );
 
+                $content = $this->classicContent->sanitize($data->content);
+                $inspect = $this->classicMedia->needsInspection($content);
+
                 $page =
                     Page::query()
                         ->create([
@@ -61,7 +69,7 @@ final readonly class CreatePageAction
 
                             'content_mode' => $data->contentMode,
 
-                            'content' => $data->content,
+                            'content' => $inspect ? null : $content,
 
                             'meta_title' => $data->metaTitle,
 
@@ -69,6 +77,12 @@ final readonly class CreatePageAction
 
                             'published_at' => $data->publishedAt,
                         ]);
+
+                if ($inspect) {
+                    $page->update([
+                        'content' => $this->classicMedia->persist($content, $page->id),
+                    ]);
+                }
 
                 if (
                     $seo !== null
@@ -80,6 +94,8 @@ final readonly class CreatePageAction
                             $seo,
                         );
                 }
+
+                app(EditorImageDerivativeLifecycle::class)->afterPageChange($page);
 
                 return $page
                     ->refresh()

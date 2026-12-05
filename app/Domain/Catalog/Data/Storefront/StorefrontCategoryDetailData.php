@@ -8,6 +8,7 @@ use App\Models\Category;
 
 final readonly class StorefrontCategoryDetailData
 {
+    /** @param  list<array{url: string, width: int, height: int, profile: string}>  $candidates */
     public function __construct(
         public int $id,
         public string $name,
@@ -16,6 +17,7 @@ final readonly class StorefrontCategoryDetailData
         public ?string $imageUrl,
         public ?string $metaTitle,
         public ?string $metaDescription,
+        public array $candidates = [],
     ) {}
 
     /**
@@ -26,7 +28,8 @@ final readonly class StorefrontCategoryDetailData
      *     description: string|null,
      *     image_url: string|null,
      *     meta_title: string|null,
-     *     meta_description: string|null
+     *     meta_description: string|null,
+     *     candidates?: list<array{url: string, width: int, height: int, profile: string}>
      * }
      */
     public function toArray(): array
@@ -39,12 +42,15 @@ final readonly class StorefrontCategoryDetailData
             'image_url' => $this->imageUrl,
             'meta_title' => $this->metaTitle,
             'meta_description' => $this->metaDescription,
+            ...($this->candidates === [] ? [] : ['candidates' => $this->candidates]),
         ];
     }
 
+    /** @param  list<array{url: string, width: int, height: int, profile: string}>  $candidates */
     public static function fromModel(
         Category $category,
         ?string $imageUrl = null,
+        array $candidates = [],
     ): self {
         return new self(
             id: $category->id,
@@ -54,6 +60,7 @@ final readonly class StorefrontCategoryDetailData
             imageUrl: $imageUrl,
             metaTitle: $category->meta_title,
             metaDescription: $category->meta_description,
+            candidates: $candidates,
         );
     }
 }

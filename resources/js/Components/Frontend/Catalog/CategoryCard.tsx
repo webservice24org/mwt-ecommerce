@@ -1,3 +1,4 @@
+import CollectionResponsiveImage from '@/Components/Frontend/Media/CollectionResponsiveImage'
 import type { StorefrontPageBuilderCategory } from '@/types/storefront-page'
 import { Link } from '@inertiajs/react'
 import { ArrowRight } from 'lucide-react'
@@ -16,7 +17,10 @@ export default function CategoryCard({ category, showName, showProductCount }: C
         >
             <div className="aspect-[4/3] w-full overflow-hidden bg-neutral-100">
                 {category.imageUrl ? (
-                    <img
+                    <CollectionResponsiveImage
+                        module="category"
+                        owner={category.id}
+                        candidates={category.candidates}
                         src={category.imageUrl}
                         alt=""
                         loading="lazy"
@@ -58,7 +62,7 @@ export default function CategoryCard({ category, showName, showProductCount }: C
                             : '',
                     ].join(' ')}
                 >
-                    <span>Explore</span>
+                    <span>Explore{!showName && <span className="sr-only"> {category.name}</span>}</span>
 
                     <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
                 </span>

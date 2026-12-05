@@ -763,12 +763,12 @@ final class ShippingProviderAccountController extends Controller
 
             'connection_status' => [
                 'value' => $account
-                ->connection_status
-                ->value,
+                    ->connection_status
+                    ->value,
 
                 'label' => $account
-                ->connection_status
-                ->label(),
+                    ->connection_status
+                    ->label(),
             ],
         ];
     }

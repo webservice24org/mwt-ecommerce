@@ -64,23 +64,23 @@ final readonly class ProductPerformanceReportResultData
             ),
 
             'meta' => [
-            'current_page' => $this->currentPage,
+                'current_page' => $this->currentPage,
 
-            'per_page' => $this->perPage,
+                'per_page' => $this->perPage,
 
-            'total' => $this->total,
+                'total' => $this->total,
 
-            'last_page' => $this->lastPage,
+                'last_page' => $this->lastPage,
             ],
 
             'summary' => [
-            'product_groups_count' => $this->productGroupsCount,
+                'product_groups_count' => $this->productGroupsCount,
 
-            'quantity_sold' => $this->quantitySold,
+                'quantity_sold' => $this->quantitySold,
 
-            'orders_count' => $this->ordersCount,
+                'orders_count' => $this->ordersCount,
 
-            'gross_sales' => $this->grossSales,
+                'gross_sales' => $this->grossSales,
             ],
         ];
     }

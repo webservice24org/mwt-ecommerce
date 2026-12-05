@@ -17,6 +17,20 @@ final readonly class StorefrontProductReviewAggregateData
         public int $worstRating = self::WORST_RATING,
     ) {}
 
+    public static function fromAggregateValues(int $reviewCount, mixed $averageRating): ?self
+    {
+        if ($reviewCount < 1 || ! is_numeric($averageRating)) {
+            return null;
+        }
+
+        $aggregate = new self(
+            ratingValue: round((float) $averageRating, 2),
+            reviewCount: $reviewCount,
+        );
+
+        return $aggregate->isValid() ? $aggregate : null;
+    }
+
     public function isValid(): bool
     {
         return $this->reviewCount > 0

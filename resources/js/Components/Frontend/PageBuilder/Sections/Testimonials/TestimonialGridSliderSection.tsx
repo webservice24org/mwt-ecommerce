@@ -1,3 +1,4 @@
+import BuilderResponsiveImage from '../../Shared/BuilderResponsiveImage'
 import { Star } from 'lucide-react'
 
 import { useId } from 'react'
@@ -277,7 +278,9 @@ interface TestimonialAvatarProps {
 function TestimonialAvatar({ testimonial, lightTheme }: TestimonialAvatarProps) {
     if (testimonial.image) {
         return (
-            <img
+            <BuilderResponsiveImage
+                target={160}
+                sizes="40px"
                 src={testimonial.image}
                 alt={testimonial.image_alt ?? ''}
                 loading="lazy"

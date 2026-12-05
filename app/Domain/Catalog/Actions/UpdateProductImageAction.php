@@ -7,16 +7,11 @@ namespace App\Domain\Catalog\Actions;
 use App\Domain\Catalog\Data\UpdateProductImageData;
 use App\Models\Product;
 use App\Models\ProductImage;
-use App\Support\Cache\StorefrontCatalogCache;
-use Illuminate\Support\Facades\DB;
+use App\Support\Cache\DurableCacheEpoch;
 use Throwable;
 
 final class UpdateProductImageAction
 {
-    public function __construct(
-        private readonly StorefrontCatalogCache $storefrontCache,
-    ) {}
-
     /**
      * @throws Throwable
      */
@@ -25,7 +20,7 @@ final class UpdateProductImageAction
         ProductImage $image,
         UpdateProductImageData $data,
     ): ProductImage {
-        $updatedImage = DB::transaction(
+        $updatedImage = app(DurableCacheEpoch::class)->catalogMutation(
             function () use (
                 $product,
                 $image,
@@ -54,8 +49,6 @@ final class UpdateProductImageAction
                 return $lockedImage->refresh();
             },
         );
-
-        $this->storefrontCache->invalidate();
 
         return $updatedImage;
     }

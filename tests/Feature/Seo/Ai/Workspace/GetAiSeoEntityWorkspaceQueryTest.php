@@ -80,7 +80,7 @@ final class GetAiSeoEntityWorkspaceQueryTest extends TestCase
                     'source_snapshot' => $snapshot,
 
                     'resolved_seo' => [
-                    'title' => 'Workspace Product | MWT',
+                        'title' => 'Workspace Product | MWT',
                     ],
 
                     'score' => 82,
@@ -88,29 +88,29 @@ final class GetAiSeoEntityWorkspaceQueryTest extends TestCase
                     'grade' => AiSeoAnalysisGrade::Good,
 
                     'breakdown' => [
-                    'search_metadata' => [
-                        'points' => 40,
+                        'search_metadata' => [
+                            'points' => 40,
 
-                        'max_points' => 50,
-                    ],
+                            'max_points' => 50,
+                        ],
                     ],
 
                     'rules' => [],
 
                     'findings' => [
-                    [
-                        'id' => 'social_image_missing',
+                        [
+                            'id' => 'social_image_missing',
 
-                        'category' => 'social_coverage',
+                            'category' => 'social_coverage',
 
-                        'severity' => 'info',
+                            'severity' => 'info',
 
-                        'title' => 'Social image missing',
+                            'title' => 'Social image missing',
 
-                        'message' => 'No image is resolved.',
+                            'message' => 'No image is resolved.',
 
-                        'recommendation' => 'Configure an accurate image.',
-                    ],
+                            'recommendation' => 'Configure an accurate image.',
+                        ],
                     ],
 
                     'analyzed_by_admin_id' => null,

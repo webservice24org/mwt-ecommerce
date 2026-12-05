@@ -53,6 +53,7 @@ final readonly class ProductDescriptionContentService
                 .'/products/'
                 .$productId
                 .'/description',
+                guard: 'admin',
             );
     }
 }

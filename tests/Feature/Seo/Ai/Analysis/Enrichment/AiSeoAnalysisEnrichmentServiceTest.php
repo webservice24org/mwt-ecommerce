@@ -271,64 +271,64 @@ final class AiSeoAnalysisEnrichmentServiceTest extends TestCase
                 ),
 
                 'source_snapshot' => [
-                'schema_version' => 'ai-seo-entity-snapshot-v1',
+                    'schema_version' => 'ai-seo-entity-snapshot-v1',
 
-                'entity' => [
-                    'type' => 'product',
+                    'entity' => [
+                        'type' => 'product',
 
-                    'id' => $entityId
-                        ?? 999,
+                        'id' => $entityId
+                            ?? 999,
 
-                    'name' => 'Test Product',
+                        'name' => 'Test Product',
 
-                    'slug' => 'test-product',
-                ],
+                        'slug' => 'test-product',
+                    ],
 
-                'content' => [
-                    'summary' => 'Known factual product content.',
+                    'content' => [
+                        'summary' => 'Known factual product content.',
 
-                    'body' => null,
-                ],
+                        'body' => null,
+                    ],
 
-                'context' => [],
+                    'context' => [],
 
-                'current_seo' => [
-                    'meta_title' => null,
+                    'current_seo' => [
+                        'meta_title' => null,
 
-                    'meta_description' => null,
+                        'meta_description' => null,
 
-                    'og_title' => null,
+                        'og_title' => null,
 
-                    'og_description' => null,
+                        'og_description' => null,
 
-                    'twitter_title' => null,
+                        'twitter_title' => null,
 
-                    'twitter_description' => null,
-                ],
+                        'twitter_description' => null,
+                    ],
                 ],
 
                 'resolved_seo' => [
-                'title' => 'Test Product | MWT Store',
+                    'title' => 'Test Product | MWT Store',
 
-                'description' => null,
+                    'description' => null,
 
-                'canonical_override' => null,
+                    'canonical_override' => null,
 
-                'robots_index' => true,
+                    'robots_index' => true,
 
-                'robots_follow' => true,
+                    'robots_follow' => true,
 
-                'og_title' => 'Test Product | MWT Store',
+                    'og_title' => 'Test Product | MWT Store',
 
-                'og_description' => null,
+                    'og_description' => null,
 
-                'og_image' => null,
+                    'og_image' => null,
 
-                'twitter_title' => 'Test Product | MWT Store',
+                    'twitter_title' => 'Test Product | MWT Store',
 
-                'twitter_description' => null,
+                    'twitter_description' => null,
 
-                'twitter_image' => null,
+                    'twitter_image' => null,
                 ],
 
                 'score' => 54,
@@ -336,57 +336,57 @@ final class AiSeoAnalysisEnrichmentServiceTest extends TestCase
                 'grade' => AiSeoAnalysisGrade::NeedsWork,
 
                 'breakdown' => [
-                'search_metadata' => [
-                    'points' => 25,
+                    'search_metadata' => [
+                        'points' => 25,
 
-                    'max_points' => 50,
-                ],
+                        'max_points' => 50,
+                    ],
 
-                'source_content' => [
-                    'points' => 19,
+                    'source_content' => [
+                        'points' => 19,
 
-                    'max_points' => 25,
-                ],
+                        'max_points' => 25,
+                    ],
 
-                'social_coverage' => [
-                    'points' => 10,
+                    'social_coverage' => [
+                        'points' => 10,
 
-                    'max_points' => 25,
-                ],
+                        'max_points' => 25,
+                    ],
                 ],
 
                 'rules' => [],
 
                 'findings' => $findings
                     ?? [
-                    [
-                        'id' => 'missing_resolved_description',
+                        [
+                            'id' => 'missing_resolved_description',
 
-                        'category' => 'search_metadata',
+                            'category' => 'search_metadata',
 
-                        'severity' => 'critical',
+                            'severity' => 'critical',
 
-                        'title' => 'Resolved SEO description is missing',
+                            'title' => 'Resolved SEO description is missing',
 
-                        'message' => 'The authoritative SEO resolver produced no description.',
+                            'message' => 'The authoritative SEO resolver produced no description.',
 
-                        'recommendation' => 'Add useful factual descriptive content.',
+                            'recommendation' => 'Add useful factual descriptive content.',
+                        ],
+
+                        [
+                            'id' => 'social_image_missing',
+
+                            'category' => 'social_coverage',
+
+                            'severity' => 'info',
+
+                            'title' => 'Social sharing image is missing',
+
+                            'message' => 'No social image is resolved.',
+
+                            'recommendation' => 'Configure an accurate social image.',
+                        ],
                     ],
-
-                    [
-                        'id' => 'social_image_missing',
-
-                        'category' => 'social_coverage',
-
-                        'severity' => 'info',
-
-                        'title' => 'Social sharing image is missing',
-
-                        'message' => 'No social image is resolved.',
-
-                        'recommendation' => 'Configure an accurate social image.',
-                    ],
-                ],
 
                 'analyzed_by_admin_id' => null,
 

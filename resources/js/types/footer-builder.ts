@@ -1,3 +1,4 @@
+import type { StorefrontDerivativeCandidate } from '@/Components/Frontend/Media/responsive-image'
 export type FooterTemplateKey = 'luxe_newsletter' | 'minimal_localized' | 'marketplace_trust'
 
 export type FooterConfig = Record<string, unknown>
@@ -402,6 +403,7 @@ export function readFooterPaymentMethods(config: FooterConfig): string[] {
 }
 
 export interface StorefrontFooterData {
+    logoCandidates?: StorefrontDerivativeCandidate[]
     template: FooterTemplateKey
     config: FooterConfig
 }

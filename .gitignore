@@ -22,3 +22,33 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# MWT isolated regression and performance test caches
+/storage/framework/mwt-*/
+
+# Local environment overrides and credentials
+.env.*
+!.env.example
+/auth.json
+/.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local databases and database backups
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+*.sql
+*.sql.gz
+
+# Local verification evidence
+/evidence-*/
+/performance-evidence/
+/release-evidence/
+/test-results/
+/playwright-report/
+/coverage/

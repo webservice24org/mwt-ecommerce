@@ -8,21 +8,19 @@ use App\Domain\Catalog\Data\CreateAttributeValueData;
 use App\Domain\Catalog\Services\AttributeValueSlugGenerator;
 use App\Models\AttributeValue;
 use App\Models\ProductAttribute;
-use App\Support\Cache\StorefrontCatalogCache;
-use Illuminate\Support\Facades\DB;
+use App\Support\Cache\DurableCacheEpoch;
 
 final readonly class CreateAttributeValueAction
 {
     public function __construct(
         private AttributeValueSlugGenerator $slugGenerator,
-        private StorefrontCatalogCache $storefrontCache,
     ) {}
 
     public function execute(
         ProductAttribute $attribute,
         CreateAttributeValueData $data,
     ): AttributeValue {
-        $value = DB::transaction(
+        $value = app(DurableCacheEpoch::class)->catalogMutation(
             function () use (
                 $attribute,
                 $data,
@@ -45,8 +43,6 @@ final readonly class CreateAttributeValueAction
                     ]);
             },
         );
-
-        $this->storefrontCache->invalidate();
 
         return $value;
     }

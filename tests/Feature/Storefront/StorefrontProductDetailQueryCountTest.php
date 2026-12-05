@@ -13,18 +13,20 @@ use App\Models\ProductAttribute;
 use App\Models\ProductImage;
 use App\Models\ProductVariant;
 use App\Support\Cache\StorefrontCatalogCache;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\MeasuresDatabaseQueries;
+use Tests\Concerns\UsesCommittedCacheDatabase;
 use Tests\TestCase;
 
 final class StorefrontProductDetailQueryCountTest extends TestCase
 {
     use MeasuresDatabaseQueries;
-    use RefreshDatabase;
+    use UsesCommittedCacheDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->setUpCommittedCacheDatabase();
 
         config()->set(
             'cache.storefront_store',
@@ -251,10 +253,10 @@ final class StorefrontProductDetailQueryCountTest extends TestCase
         );
 
         $this->assertSame(
-            0,
+            1,
             $measurement['count'],
             sprintf(
-                'Warm product-detail cache unexpectedly executed %d database queries.',
+                'Warm product-detail cache executed %d database queries; expected one durable epoch lookup.',
                 $measurement['count'],
             ),
         );

@@ -1,7 +1,8 @@
+import { memo } from 'react'
 import ProductGrid from '@/Components/Frontend/Catalog/ProductGrid'
 import type { StorefrontProductCard } from '@/types/storefront'
 
-export default function RelatedProductsSection({ products }: { products: StorefrontProductCard[] }) {
+function RelatedProductsSection({ products }: { products: StorefrontProductCard[] }) {
     if (products.length === 0) return null
 
     return (
@@ -16,3 +17,5 @@ export default function RelatedProductsSection({ products }: { products: Storefr
         </section>
     )
 }
+
+export default memo(RelatedProductsSection)

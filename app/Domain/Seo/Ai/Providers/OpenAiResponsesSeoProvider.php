@@ -211,8 +211,8 @@ final class OpenAiResponsesSeoProvider implements AiSeoProvider
 
                                 'rationale' => [
                                     'type' => [
-                                    'string',
-                                    'null',
+                                        'string',
+                                        'null',
                                     ],
                                 ],
                             ],

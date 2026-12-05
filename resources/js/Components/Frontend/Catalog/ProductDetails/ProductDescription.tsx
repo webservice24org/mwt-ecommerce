@@ -1,8 +1,14 @@
+import { memo } from 'react'
+import EditorResponsiveContent from '../../Media/EditorResponsiveContent'
+import type { EditorImageMap } from '../../Media/editor-image-candidates'
+
 interface ProductDescriptionProps {
     description: string | null
+    owner?: number
+    candidates?: EditorImageMap
 }
 
-export default function ProductDescription({ description }: ProductDescriptionProps) {
+function ProductDescription({ description, owner = 0, candidates }: ProductDescriptionProps) {
     if (!description?.trim()) {
         return null
     }
@@ -19,7 +25,11 @@ export default function ProductDescription({ description }: ProductDescriptionPr
                 Product description
             </h2>
 
-            <div
+            <EditorResponsiveContent
+                html={description}
+                module="product_description"
+                owner={owner}
+                candidates={candidates}
                 className={[
                     'mt-6 min-w-0 max-w-none break-words text-base leading-7 text-neutral-700',
                     '[overflow-wrap:anywhere]',
@@ -201,10 +211,9 @@ export default function ProductDescription({ description }: ProductDescriptionPr
                     // Preserve empty editor blocks reasonably
                     '[&_p:empty]:min-h-[1em]',
                 ].join(' ')}
-                dangerouslySetInnerHTML={{
-                    __html: description,
-                }}
             />
         </section>
     )
 }
+
+export default memo(ProductDescription)

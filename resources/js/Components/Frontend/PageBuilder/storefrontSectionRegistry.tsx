@@ -1,3 +1,4 @@
+import { renderOptionalSection } from './optionalSectionFamilies'
 import ContentSection from '@/Components/Frontend/PageBuilder/Sections/Content/ContentSection'
 import FeaturedProductsSection from '@/Components/Frontend/PageBuilder/Sections/FeaturedProductsSection'
 import HeroSection from '@/Components/Frontend/PageBuilder/Sections/Hero/HeroSection'
@@ -14,12 +15,6 @@ import BrandLogoStripSection from '@/Components/Frontend/PageBuilder/Sections/Br
 import BrandCardsSection from '@/Components/Frontend/PageBuilder/Sections/Brands/BrandCardsSection'
 import BrandLogoMarqueeSection from '@/Components/Frontend/PageBuilder/Sections/Brands/BrandLogoMarqueeSection'
 import BrandSpotlightSection from '@/Components/Frontend/PageBuilder/Sections/Brands/BrandSpotlightSection'
-import TestimonialGridSliderSection from '@/Components/Frontend/PageBuilder/Sections/Testimonials/TestimonialGridSliderSection'
-import TestimonialSpotlightSliderSection from '@/Components/Frontend/PageBuilder/Sections/Testimonials/TestimonialSpotlightSliderSection'
-import TestimonialCardSliderSection from '@/Components/Frontend/PageBuilder/Sections/Testimonials/TestimonialCardSliderSection'
-import FaqAccordionSection from '@/Components/Frontend/PageBuilder/Sections/Faq/FaqAccordionSection'
-import FaqTwoColumnSection from '@/Components/Frontend/PageBuilder/Sections/Faq/FaqTwoColumnSection'
-import FaqSidePanelSection from '@/Components/Frontend/PageBuilder/Sections/Faq/FaqSidePanelSection'
 import ResponsiveSpacerSection from '@/Components/Frontend/PageBuilder/Sections/SpacerDivider/ResponsiveSpacerSection'
 import LineDividerSection from '@/Components/Frontend/PageBuilder/Sections/SpacerDivider/LineDividerSection'
 import LabelDividerSection from '@/Components/Frontend/PageBuilder/Sections/SpacerDivider/LabelDividerSection'
@@ -95,28 +90,6 @@ function renderBrandLogoMarquee({ section }: StorefrontSectionProps) {
 }
 function renderBrandSpotlight({ section }: StorefrontSectionProps) {
     return <BrandSpotlightSection section={section} />
-}
-
-function renderTestimonialGridSlider({ section }: StorefrontSectionProps) {
-    return <TestimonialGridSliderSection section={section} />
-}
-
-function renderTestimonialSpotlightSlider({ section }: StorefrontSectionProps) {
-    return <TestimonialSpotlightSliderSection section={section} />
-}
-
-function renderTestimonialCardSlider({ section }: StorefrontSectionProps) {
-    return <TestimonialCardSliderSection section={section} />
-}
-
-function renderFaqAccordion({ section }: StorefrontSectionProps) {
-    return <FaqAccordionSection section={section} />
-}
-function renderFaqTwoColumn({ section }: StorefrontSectionProps) {
-    return <FaqTwoColumnSection section={section} />
-}
-function renderFaqSidePanel({ section }: StorefrontSectionProps) {
-    return <FaqSidePanelSection section={section} />
 }
 
 function renderResponsiveSpacer({ section }: StorefrontSectionProps) {
@@ -216,17 +189,17 @@ const storefrontSectionRegistry: Record<string, StorefrontSectionRegistration> =
 
     testimonials: {
         templates: {
-            grid_slider: renderTestimonialGridSlider,
-            spotlight_slider: renderTestimonialSpotlightSlider,
-            card_slider: renderTestimonialCardSlider,
+            grid_slider: renderOptionalSection,
+            spotlight_slider: renderOptionalSection,
+            card_slider: renderOptionalSection,
         },
     },
 
     faq: {
         templates: {
-            accordion: renderFaqAccordion,
-            two_column: renderFaqTwoColumn,
-            side_panel: renderFaqSidePanel,
+            accordion: renderOptionalSection,
+            two_column: renderOptionalSection,
+            side_panel: renderOptionalSection,
         },
     },
 

@@ -1,3 +1,4 @@
+import type { EditorImageMap } from '@/Components/Frontend/Media/editor-image-candidates'
 import ProductDescription from '@/Components/Frontend/Catalog/ProductDetails/ProductDescription'
 import ProductDetailsLayout from '@/Components/Frontend/Catalog/ProductDetails/ProductDetailsLayout'
 import ProductGallery from '@/Components/Frontend/Catalog/ProductDetails/ProductGallery'
@@ -33,6 +34,7 @@ import type {
 interface Props {
     product: StorefrontProductDetail
     shortDescriptionHtml?: string | null
+    editorImageCandidates?: EditorImageMap
     reviewState: StorefrontProductReviewState
     reviews: StorefrontProductReviews
     relatedProducts: StorefrontProductCard[]
@@ -49,6 +51,7 @@ interface Props {
 export default function Show({
     product,
     shortDescriptionHtml = null,
+    editorImageCandidates,
     reviewState,
     reviews,
     relatedProducts,
@@ -177,6 +180,8 @@ export default function Show({
                 {product.description && (
                     <div className="mt-12 lg:mt-16">
                         <ProductDescription
+                            owner={product.id}
+                            candidates={editorImageCandidates}
                             description={
                                 product.description
                             }

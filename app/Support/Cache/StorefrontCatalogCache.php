@@ -5,22 +5,14 @@ declare(strict_types=1);
 namespace App\Support\Cache;
 
 use Closure;
-use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use RuntimeException;
+use Throwable;
 
 final class StorefrontCatalogCache
 {
-    private const VERSION_KEY = 'storefront:catalog:version';
-
-    private const VERSION_LOCK_KEY =
-        'storefront:catalog:version-lock';
-
-    private const VERSION_LOCK_SECONDS = 10;
-
-    private const VERSION_LOCK_WAIT_SECONDS = 5;
-
     public const DEFAULT_TTL_SECONDS = 300;
 
     /**
@@ -29,17 +21,21 @@ final class StorefrontCatalogCache
      * @param  Closure(): TCacheValue  $callback
      * @return TCacheValue
      */
-    public function remember(
-        string $key,
-        Closure $callback,
-        ?int $ttlSeconds = null,
-    ): mixed {
-        return $this->repository()->remember(
-            $this->key($key),
-            $ttlSeconds
-                ?? self::DEFAULT_TTL_SECONDS,
-            $callback,
-        );
+    public function remember(string $key, Closure $callback, ?int $ttlSeconds = null): mixed
+    {
+        return $this->rememberValue($key, $callback, $ttlSeconds ?? self::DEFAULT_TTL_SECONDS);
+    }
+
+    /**
+     * @template TCacheValue
+     *
+     * @param  Closure(): TCacheValue  $callback
+     * @param  Closure(): int  $ttlSeconds
+     * @return TCacheValue
+     */
+    public function rememberWithComputedTtl(string $key, Closure $callback, Closure $ttlSeconds): mixed
+    {
+        return $this->rememberValue($key, $callback, $ttlSeconds);
     }
 
     /**
@@ -48,173 +44,100 @@ final class StorefrontCatalogCache
      * @param  Closure(): (TCacheValue|null)  $callback
      * @return TCacheValue|null
      */
-    public function rememberNotNull(
-        string $key,
-        Closure $callback,
-        ?int $ttlSeconds = null,
-    ): mixed {
+    public function rememberNotNull(string $key, Closure $callback, ?int $ttlSeconds = null): mixed
+    {
+        return $this->rememberValue($key, $callback, $ttlSeconds ?? self::DEFAULT_TTL_SECONDS);
+    }
+
+    /**
+     * @template TValue
+     *
+     * @param  Closure(): TValue  $callback
+     * @param  int|(Closure(): int)  $ttl
+     * @return TValue
+     */
+    private function rememberValue(string $key, Closure $callback, int|Closure $ttl): mixed
+    {
+        if (DB::connection()->transactionLevel() > 0) {
+            return $callback();
+        }
+
+        // An unavailable or corrupt authoritative epoch is not a cache-store failure.
         $cacheKey = $this->key($key);
 
-        $cached = $this->repository()->get(
-            $cacheKey,
-        );
+        try {
+            $repository = $this->repository();
+            $cached = $repository->get($cacheKey);
+        } catch (Throwable) {
+            $this->reportCacheFailure();
+
+            return $callback();
+        }
 
         if ($cached !== null) {
-            /** @var TCacheValue $cached */
+            /** @var TValue $cached */
             return $cached;
         }
 
+        // Preserve the original publication deadline: start computed TTL before the build.
+        $expiresAt = $ttl instanceof Closure ? now()->addSeconds($ttl()) : $ttl;
         $value = $callback();
 
-        if ($value !== null) {
-            $this->repository()->put(
-                $cacheKey,
-                $value,
-                $ttlSeconds
-                    ?? self::DEFAULT_TTL_SECONDS,
-            );
+        if ($value !== null && (is_int($expiresAt) || $expiresAt->isFuture())) {
+            try {
+                if (! $repository->put($cacheKey, $value, $expiresAt)) {
+                    $this->reportCacheFailure();
+                }
+            } catch (Throwable) {
+                $this->reportCacheFailure();
+            }
         }
 
         return $value;
     }
 
-    public function forget(
-        string $key,
-    ): bool {
-        return $this->repository()->forget(
-            $this->key($key),
-        );
+    public function forget(string $key): bool
+    {
+        if (DB::connection()->transactionLevel() > 0) {
+            DB::afterCommit(fn (): bool => $this->forget($key));
+
+            return false;
+        }
+
+        return $this->repository()->forget($this->key($key));
     }
 
+    /**
+     * Explicit operational invalidation. Domain mutations rotate inside their own transaction.
+     */
     public function invalidate(): void
     {
-        $this->withVersionLock(
-            function (): void {
-                $repository = $this->repository();
-
-                $current = $this->readVersion(
-                    $repository,
-                );
-
-                $repository->forever(
-                    self::VERSION_KEY,
-                    $current + 1,
-                );
-            },
-        );
+        DB::transaction(fn (): string => app(DurableCacheEpoch::class)->rotate('catalog'));
     }
 
     public function version(): int
     {
-        $repository = $this->repository();
-
-        $version = $repository->get(
-            self::VERSION_KEY,
-        );
-
-        if (
-            is_int($version)
-            && $version >= 1
-        ) {
-            return $version;
-        }
-
-        return $this->withVersionLock(
-            function () use (
-                $repository,
-            ): int {
-                $version = $repository->get(
-                    self::VERSION_KEY,
-                );
-
-                if (
-                    is_int($version)
-                    && $version >= 1
-                ) {
-                    return $version;
-                }
-
-                $repository->forever(
-                    self::VERSION_KEY,
-                    1,
-                );
-
-                return 1;
-            },
-        );
+        return app(DurableCacheEpoch::class)->version('catalog');
     }
 
-    public function key(
-        string $key,
-    ): string {
-        return sprintf(
-            'storefront:catalog:v%d:%s',
-            $this->version(),
-            ltrim($key, ':'),
-        );
-    }
-
-    /**
-     * @template TLockResult
-     *
-     * @param  Closure(): TLockResult  $callback
-     * @return TLockResult
-     */
-    private function withVersionLock(
-        Closure $callback,
-    ): mixed {
-        $store = $this->repository()->getStore();
-
-        if (! $store instanceof LockProvider) {
-            throw new RuntimeException(
-                sprintf(
-                    'The storefront cache store [%s] does not support atomic locks.',
-                    $this->storeName(),
-                ),
-            );
-        }
-
-        return $store
-            ->lock(
-                self::VERSION_LOCK_KEY,
-                self::VERSION_LOCK_SECONDS,
-            )
-            ->block(
-                self::VERSION_LOCK_WAIT_SECONDS,
-                $callback,
-            );
-    }
-
-    private function readVersion(
-        Repository $repository,
-    ): int {
-        $version = $repository->get(
-            self::VERSION_KEY,
-        );
-
-        return is_int($version)
-            && $version >= 1
-                ? $version
-                : 1;
+    public function key(string $key): string
+    {
+        return app(DurableCacheEpoch::class)->key('catalog', ltrim($key, ':'));
     }
 
     private function repository(): Repository
     {
-        return Cache::store(
-            $this->storeName(),
-        );
+        $store = config('cache.storefront_store', config('cache.default'));
+
+        return Cache::store(is_string($store) && $store !== '' ? $store : 'database');
     }
 
-    private function storeName(): string
+    private function reportCacheFailure(): void
     {
-        $store = config(
-            'cache.storefront_store',
-            config('cache.default'),
-        );
-
-        return is_string($store)
-            && $store !== ''
-                ? $store
-                : 'database';
+        try {
+            report(new RuntimeException('Catalog cache access failed; authoritative read retained.'));
+        } catch (Throwable) {
+            // Reporting must not turn an authoritative success into a failure.
+        }
     }
 }

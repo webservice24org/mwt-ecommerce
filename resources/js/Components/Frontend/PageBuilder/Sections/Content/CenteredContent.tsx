@@ -1,3 +1,4 @@
+import BuilderResponsiveImage from '../../Shared/BuilderResponsiveImage'
 import { useId } from 'react'
 
 import {
@@ -26,7 +27,9 @@ export default function CenteredContent({ config }: Props) {
             <div className="mx-auto w-full min-w-0 max-w-5xl">
                 {config.image && (
                     <div className="relative mx-auto mb-6 aspect-[16/9] min-h-52 min-w-0 overflow-hidden rounded-xl bg-neutral-100 sm:mb-8 sm:min-h-72 lg:mb-10 dark:bg-neutral-900">
-                        <img
+                        <BuilderResponsiveImage
+                            target={1280}
+                            sizes="(min-width: 1280px) 1280px, 100vw"
                             src={config.image}
                             alt={config.image_alt ?? ''}
                             loading="lazy"

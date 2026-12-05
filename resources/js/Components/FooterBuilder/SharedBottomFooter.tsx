@@ -477,7 +477,7 @@ function BoxedSocialItem({
             <li className="max-w-full">
                 <a
                     href={social.url}
-                    aria-label={`Follow us on ${label}`}
+                    aria-label={`${mark} — Follow us on ${label}`}
                     title={label}
                     className={className}
                 >

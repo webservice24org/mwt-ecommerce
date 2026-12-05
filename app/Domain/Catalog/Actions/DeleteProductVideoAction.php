@@ -7,7 +7,7 @@ namespace App\Domain\Catalog\Actions;
 use App\Domain\Catalog\Enums\ProductVideoType;
 use App\Domain\Catalog\Services\ProductVideoStorageService;
 use App\Models\Product;
-use App\Support\Cache\StorefrontCatalogCache;
+use App\Support\Cache\DurableCacheEpoch;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -15,7 +15,6 @@ final readonly class DeleteProductVideoAction
 {
     public function __construct(
         private ProductVideoStorageService $storage,
-        private StorefrontCatalogCache $storefrontCache,
     ) {}
 
     /**
@@ -54,6 +53,8 @@ final readonly class DeleteProductVideoAction
 
                 $video->delete();
 
+                app(DurableCacheEpoch::class)->rotate('catalog');
+
                 return [
                     'deleted' => true,
                     'uploaded_path' => $path,
@@ -64,8 +65,6 @@ final readonly class DeleteProductVideoAction
         if (! $result['deleted']) {
             return;
         }
-
-        $this->storefrontCache->invalidate();
 
         $uploadedPath = $result['uploaded_path'];
 

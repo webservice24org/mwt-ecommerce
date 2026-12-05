@@ -44,7 +44,8 @@ final readonly class StorefrontProductCardData implements Arrayable
      *         url: string,
      *         alt: string|null,
      *         width: int|null,
-     *         height: int|null
+     *         height: int|null,
+     *         candidates?: list<array{url: string, width: int, height: int, profile: string}>
      *     }|null,
      *     brand: array{
      *         id: int,

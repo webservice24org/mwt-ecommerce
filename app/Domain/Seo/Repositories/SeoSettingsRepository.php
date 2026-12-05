@@ -8,6 +8,7 @@ use App\Domain\Seo\Data\SeoSettingsData;
 use App\Domain\Seo\Services\SeoSettingsDefaults;
 use App\Domain\Seo\Services\SeoSettingsMapper;
 use App\Models\SeoSetting;
+use App\Support\Cache\DurableCacheEpoch;
 use Illuminate\Support\Facades\DB;
 
 final readonly class SeoSettingsRepository
@@ -61,6 +62,8 @@ final readonly class SeoSettingsRepository
                 );
 
                 $setting->save();
+
+                app(DurableCacheEpoch::class)->rotate('seo');
 
                 return $this
                     ->mapper

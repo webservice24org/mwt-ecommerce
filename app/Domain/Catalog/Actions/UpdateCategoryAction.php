@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Domain\Catalog\Actions;
 
 use App\Domain\Catalog\Data\UpdateCategoryData;
+use App\Domain\Catalog\Services\CatalogImageDerivativeLifecycle;
+use App\Domain\Catalog\Services\CatalogImageOwner;
 use App\Domain\Catalog\Services\CategoryHierarchyService;
 use App\Domain\Seo\Data\EntitySeoData;
 use App\Domain\Seo\Redirects\Services\SeoSlugRedirectHistory;
 use App\Domain\Seo\Repositories\EntitySeoRepository;
 use App\Models\Category;
-use App\Support\Cache\StorefrontCatalogCache;
+use App\Support\Cache\DurableCacheEpoch;
 use App\Support\Media\ImageStorageService;
 use App\Support\Slugs\UniqueSlugGenerator;
 use Illuminate\Http\UploadedFile;
@@ -23,7 +25,6 @@ final readonly class UpdateCategoryAction
         private UniqueSlugGenerator $slugGenerator,
         private CategoryHierarchyService $hierarchyService,
         private ImageStorageService $imageStorage,
-        private StorefrontCatalogCache $storefrontCache,
         private ?EntitySeoRepository $seoRepository = null,
         private ?SeoSlugRedirectHistory $slugRedirects = null,
     ) {}
@@ -35,7 +36,6 @@ final readonly class UpdateCategoryAction
         bool $removeImage = false,
         ?EntitySeoData $seo = null,
     ): Category {
-        $oldImagePath = $category->image_path;
         $newImagePath = null;
 
         try {
@@ -44,27 +44,24 @@ final readonly class UpdateCategoryAction
                     image: $image,
                     directory: 'catalog/categories',
                 );
-
-                $finalImagePath = $newImagePath;
-            } elseif ($removeImage) {
-                $finalImagePath = null;
-            } else {
-                $finalImagePath = $oldImagePath;
             }
 
-            $updatedCategory = DB::transaction(
+            [$updatedCategory, $oldImagePath] = app(DurableCacheEpoch::class)->catalogMutation(
                 function () use (
                     $category,
                     $data,
-                    $finalImagePath,
+                    $newImagePath,
+                    $removeImage,
                     $seo,
-                ): Category {
+                ): array {
                     $lockedCategory = Category::query()
                         ->whereKey($category->id)
                         ->lockForUpdate()
                         ->firstOrFail();
 
                     $oldSlug = $lockedCategory->slug;
+                    $oldImagePath = $lockedCategory->image_path;
+                    $finalImagePath = $newImagePath ?? ($removeImage ? null : $oldImagePath);
 
                     $this->hierarchyService
                         ->ensureCanAssignParent(
@@ -93,6 +90,10 @@ final readonly class UpdateCategoryAction
                         'meta_description' => $data->metaDescription,
                     ]);
 
+                    if ($oldImagePath !== $finalImagePath) {
+                        app(CatalogImageDerivativeLifecycle::class)->revoke(CatalogImageOwner::Category, $lockedCategory->id);
+                    }
+
                     if ($seo !== null) {
                         ($this->seoRepository
                             ?? app(EntitySeoRepository::class))
@@ -111,7 +112,7 @@ final readonly class UpdateCategoryAction
                             newSlug: $slug,
                         );
 
-                    return $lockedCategory->refresh();
+                    return [$lockedCategory->refresh(), $oldImagePath];
                 },
             );
         } catch (Throwable $exception) {
@@ -124,16 +125,13 @@ final readonly class UpdateCategoryAction
             throw $exception;
         }
 
-        if (
-            $oldImagePath !== null
-            && $oldImagePath !== $updatedCategory->image_path
-        ) {
-            $this->imageStorage->delete(
-                $oldImagePath,
-            );
+        if ($oldImagePath !== null && $oldImagePath !== $updatedCategory->image_path) {
+            DB::afterCommit(fn () => $this->imageStorage->delete($oldImagePath));
         }
 
-        $this->storefrontCache->invalidate();
+        if ($oldImagePath !== $updatedCategory->image_path && $updatedCategory->image_path !== null) {
+            app(CatalogImageDerivativeLifecycle::class)->afterChange(CatalogImageOwner::Category, $updatedCategory->id);
+        }
 
         return $updatedCategory;
     }

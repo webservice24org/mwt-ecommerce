@@ -6,6 +6,7 @@ namespace App\Domain\Orders\Actions;
 
 use App\Domain\Cart\Data\CartSummaryData;
 use App\Domain\Catalog\Enums\ProductType;
+use App\Domain\Orders\Services\OrderInventoryCacheInvalidator;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use Illuminate\Validation\ValidationException;
@@ -21,6 +22,8 @@ final class ValidateAndDecrementOrderStockAction
     public function execute(
         CartSummaryData $cart,
     ): void {
+        $changed = false;
+
         foreach ($cart->items as $item) {
             $product = Product::query()
                 ->whereKey(
@@ -49,6 +52,8 @@ final class ValidateAndDecrementOrderStockAction
                     quantity: $item->quantity,
                 );
 
+                $changed = true;
+
                 continue;
             }
 
@@ -56,6 +61,12 @@ final class ValidateAndDecrementOrderStockAction
                 product: $product,
                 quantity: $item->quantity,
             );
+
+            $changed = true;
+        }
+
+        if ($changed) {
+            OrderInventoryCacheInvalidator::schedule();
         }
     }
 

@@ -299,76 +299,76 @@ final readonly class GetAiSeoSuggestionsInboxQuery
             'items' => $items,
 
             'pagination' => [
-            'current_page' => $paginator
-                ->currentPage(),
+                'current_page' => $paginator
+                    ->currentPage(),
 
-            'last_page' => $paginator
-                ->lastPage(),
+                'last_page' => $paginator
+                    ->lastPage(),
 
-            'per_page' => $paginator
-                ->perPage(),
+                'per_page' => $paginator
+                    ->perPage(),
 
-            'total' => $paginator
-                ->total(),
+                'total' => $paginator
+                    ->total(),
 
-            'from' => $paginator
-                ->firstItem(),
+                'from' => $paginator
+                    ->firstItem(),
 
-            'to' => $paginator
-                ->lastItem(),
+                'to' => $paginator
+                    ->lastItem(),
 
-            'previous_page_url' => $paginator
-                ->previousPageUrl(),
+                'previous_page_url' => $paginator
+                    ->previousPageUrl(),
 
-            'next_page_url' => $paginator
-                ->nextPageUrl(),
+                'next_page_url' => $paginator
+                    ->nextPageUrl(),
             ],
 
             'filters' => [
-            'q' => $search
-                ?? '',
+                'q' => $search
+                    ?? '',
 
-            'entity_type' => $entityType
-                ?? '',
+                'entity_type' => $entityType
+                    ?? '',
 
-            'field' => $field
-                ?? '',
+                'field' => $field
+                    ?? '',
 
-            'provider' => $provider
-                ?? '',
+                'provider' => $provider
+                    ?? '',
 
-            'review_status' => $reviewStatus
-                ?? '',
+                'review_status' => $reviewStatus
+                    ?? '',
             ],
 
             'options' => [
-            'entity_types' => $this
-                ->entityTypeOptions(),
+                'entity_types' => $this
+                    ->entityTypeOptions(),
 
-            'fields' => $this
-                ->fieldOptions(),
+                'fields' => $this
+                    ->fieldOptions(),
 
-            'providers' => $this
-                ->providerOptions(),
+                'providers' => $this
+                    ->providerOptions(),
 
-            'review_statuses' => [
-                [
-                    'value' => '',
-                    'label' => 'All review states',
+                'review_statuses' => [
+                    [
+                        'value' => '',
+                        'label' => 'All review states',
+                    ],
+                    [
+                        'value' => 'pending',
+                        'label' => 'Pending review',
+                    ],
+                    [
+                        'value' => 'approved',
+                        'label' => 'Approved',
+                    ],
+                    [
+                        'value' => 'rejected',
+                        'label' => 'Rejected',
+                    ],
                 ],
-                [
-                    'value' => 'pending',
-                    'label' => 'Pending review',
-                ],
-                [
-                    'value' => 'approved',
-                    'label' => 'Approved',
-                ],
-                [
-                    'value' => 'rejected',
-                    'label' => 'Rejected',
-                ],
-            ],
             ],
         ];
     }

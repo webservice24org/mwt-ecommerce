@@ -1,18 +1,18 @@
+import { accountInitials, resolveGuestAccountUrl } from './headerAccountHelpers'
+import { createSectionFamilyResource } from '@/Components/Frontend/PageBuilder/sectionFamilyResource'
 import AppearanceSwitcher from '@/Components/Appearance/AppearanceSwitcher'
+import type { StorefrontDerivativeCandidate } from '@/Components/Frontend/Media/responsive-image'
 import BrandLogoImage from '@/Components/Frontend/BrandLogoImage'
 import { builderStyleProps } from '@/lib/builderStyle'
 import { Link, router, usePage } from '@inertiajs/react'
 import { ChevronDown, Heart, Menu, Search, ShoppingBag, UserRound, X } from 'lucide-react'
-import { type FormEvent, type RefObject, useEffect, useId, useRef, useState } from 'react'
+import { type FormEvent, type RefObject, Suspense, useEffect, useId, useRef, useState } from 'react'
 
 import type { PageProps } from '@/types'
 import type { HeaderConfig } from '@/types/header-builder'
-import { jsonRequestHeaders } from '@/lib/csrf'
-import { formatMoney } from '@/lib/money'
 import {
     STOREFRONT_CART_CHANGED,
     type StorefrontCartChangedDetail,
-    dispatchCartChanged,
 } from '@/lib/storefrontCart'
 import {
     STOREFRONT_WISHLIST_CHANGED,
@@ -22,7 +22,6 @@ import type {
     StorefrontAuth,
     StorefrontAuthUser,
     StorefrontCart,
-    StorefrontCartItem,
     StorefrontCategoryMenu,
     StorefrontSearchSuggestion,
     StorefrontWishlist,
@@ -30,6 +29,7 @@ import type {
 
 interface Props {
     config: HeaderConfig
+    logoCandidates?: StorefrontDerivativeCandidate[]
     wishlist?: StorefrontWishlist
     cart?: StorefrontCart
 }
@@ -39,7 +39,7 @@ type HeaderPageProps = PageProps<{
     storefrontCategoryMenu?: StorefrontCategoryMenu
 }>
 
-export default function MegaMenuHeader({ config, wishlist, cart }: Props) {
+export default function MegaMenuHeader({ config, wishlist, cart, logoCandidates }: Props) {
     const { auth, storefrontCategoryMenu } = usePage<HeaderPageProps>().props
 
     const categoryMenu = storefrontCategoryMenu ?? []
@@ -232,6 +232,7 @@ export default function MegaMenuHeader({ config, wishlist, cart }: Props) {
 
             <MainHeader
                 config={config}
+                logoCandidates={logoCandidates}
                 user={user}
                 wishlistCount={wishlistCount}
                 cartCount={cartState.item_count}
@@ -261,10 +262,15 @@ export default function MegaMenuHeader({ config, wishlist, cart }: Props) {
                 onMegaMenuToggle={handleMegaMenuToggle}
             />
 
-            {megaMenuOpen && <MegaMenu id={megaMenuId} config={config} categories={categoryMenu} />}
+            {megaMenuOpen && (
+                <Suspense fallback={<NavigationPending id={megaMenuId} mobile={false} />}>
+                    <DeferredMegaMenu id={megaMenuId} config={config} categories={categoryMenu} />
+                </Suspense>
+            )}
 
             {mobileMenuOpen && (
-                <MobileMenu
+                <Suspense fallback={<NavigationPending id={mobileMenuId} mobile />}>
+                <DeferredMobileMenu
                     id={mobileMenuId}
                     config={config}
                     user={user}
@@ -274,6 +280,7 @@ export default function MegaMenuHeader({ config, wishlist, cart }: Props) {
                     onSearchQueryChange={setSearchQuery}
                     onClose={() => setMobileMenuOpen(false)}
                 />
+                </Suspense>
             )}
 
             {cartOpen && <CartDrawer id={cartDrawerId} cart={cartState} onClose={closeCart} />}
@@ -345,6 +352,7 @@ function AnnouncementBar({ config }: { config: HeaderConfig }) {
 
 function MainHeader({
     config,
+    logoCandidates,
     user,
     wishlistCount,
     cartCount,
@@ -367,6 +375,7 @@ function MainHeader({
     onCartToggle,
 }: {
     config: HeaderConfig
+    logoCandidates?: StorefrontDerivativeCandidate[]
     user: StorefrontAuthUser | null
     wishlistCount: number
     cartCount: number
@@ -406,7 +415,7 @@ function MainHeader({
                     )}
                 </button>
 
-                <Brand config={config} />
+                <Brand config={config} logoCandidates={logoCandidates} />
 
                 <div className="hidden min-w-0 flex-1 md:block">
                     <SearchBox
@@ -439,7 +448,7 @@ function MainHeader({
     )
 }
 
-function Brand({ config }: { config: HeaderConfig }) {
+function Brand({ config, logoCandidates }: { config: HeaderConfig; logoCandidates?: StorefrontDerivativeCandidate[] }) {
     return (
         <Link
             href={config.brand.home_url || '/'}
@@ -447,7 +456,7 @@ function Brand({ config }: { config: HeaderConfig }) {
             className="flex min-w-0 shrink-0 items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
         >
             {config.brand.display_mode === 'logo' && config.brand.logo_url ? (
-                <BrandLogoImage key={config.brand.logo_url} url={config.brand.logo_url} name={config.brand.name} className="h-9 w-auto max-w-[96px] object-contain sm:h-10 sm:max-w-[160px] lg:max-w-[220px]" />
+                <BrandLogoImage slot="header" candidates={logoCandidates} key={config.brand.logo_url} url={config.brand.logo_url} name={config.brand.name} className="h-9 w-auto max-w-[96px] object-contain sm:h-10 sm:max-w-[160px] lg:max-w-[220px]" />
             ) : config.brand.display_mode ? (
                 <span className="max-w-[96px] truncate text-sm font-black tracking-tight text-white sm:max-w-[160px] sm:text-lg lg:max-w-64 lg:text-xl" title={config.brand.name}>
                     {config.brand.name}<span className="text-indigo-500">{config.brand.accent ?? ''}</span>
@@ -986,915 +995,68 @@ function HeaderActions({
     )
 }
 
-function CartDrawer({
-    id,
-    cart,
-    onClose,
-}: {
+type CartDrawerComponent = typeof import('./CartDrawerRuntime').default
+let loadedCartDrawer: CartDrawerComponent | null = null
+let pendingCartDrawer: Promise<CartDrawerComponent> | null = null
+
+function loadCartDrawer(): Promise<CartDrawerComponent> {
+    if (loadedCartDrawer) {
+        return Promise.resolve(loadedCartDrawer)
+    }
+    if (!pendingCartDrawer) {
+        pendingCartDrawer = import('./CartDrawerRuntime').then(({ default: Drawer }) => {
+            loadedCartDrawer = Drawer
+            return Drawer
+        }).finally(() => { pendingCartDrawer = null })
+    }
+    return pendingCartDrawer
+}
+
+function CartDrawer({ id, cart, onClose }: {
     id: string
     cart: StorefrontCart
     onClose: () => void
 }) {
-    const [processingKey, setProcessingKey] =
-        useState<string | null>(null)
-
-    const [mutationError, setMutationError] =
-        useState<string | null>(null)
-
-    const [promoCode, setPromoCode] =
-        useState('')
-
-    const [promoProcessing, setPromoProcessing] =
-        useState(false)
-
-    const [promoError, setPromoError] =
-        useState<string | null>(null)
-
-    const [promoStatus, setPromoStatus] =
-        useState<string | null>(null)
-
-    const drawerRef =
-        useRef<HTMLElement | null>(null)
+    const [Drawer, setDrawer] = useState<CartDrawerComponent | null>(() => loadedCartDrawer)
+    const [failed, setFailed] = useState(false)
+    const loadingRef = useRef<HTMLElement | null>(null)
 
     useEffect(() => {
-        drawerRef.current?.focus()
-    }, [])
-
-    /*
-     * Reload the authoritative server cart after
-     * promo apply/remove.
-     *
-     * Never calculate discount totals here.
-     */
-    const refreshCart = async () => {
-        const response =
-            await fetch(
-                route('cart.show'),
-                {
-                    method: 'GET',
-                    credentials:
-                        'same-origin',
-                    headers: {
-                        Accept:
-                            'application/json',
-                    },
-                },
-            )
-
-        if (!response.ok) {
-            throw new Error(
-                'Unable to refresh cart.',
-            )
-        }
-
-        const nextCart =
-            (await response.json()) as
-                StorefrontCart
-
-        dispatchCartChanged(
-            nextCart,
-        )
-    }
-
-    const updateQuantity = async (
-        item: StorefrontCartItem,
-        quantity: number,
-    ) => {
-        if (
-            processingKey !== null
-            || promoProcessing
-        ) {
+        if (Drawer) {
             return
         }
-
-        setProcessingKey(
-            item.key,
+        let active = true
+        loadingRef.current?.focus()
+        void loadCartDrawer().then(
+            component => { if (active) setDrawer(() => component) },
+            () => { if (active) setFailed(true) },
         )
+        return () => { active = false }
+    }, [Drawer])
 
-        setMutationError(
-            null,
-        )
-
-        setPromoError(
-            null,
-        )
-
-        setPromoStatus(
-            null,
-        )
-
-        try {
-            const response =
-                await fetch(
-                    `/cart/items/${encodeURIComponent(
-                        item.key,
-                    )}`,
-                    {
-                        method:
-                            'PATCH',
-
-                        credentials:
-                            'same-origin',
-
-                        headers:
-                            jsonRequestHeaders(),
-
-                        body:
-                            JSON.stringify({
-                                quantity,
-                            }),
-                    },
-                )
-
-            if (!response.ok) {
-                throw new Error(
-                    'Unable to update cart item.',
-                )
-            }
-
-            const nextCart =
-                (await response.json()) as
-                    StorefrontCart
-
-            dispatchCartChanged(
-                nextCart,
-            )
-        } catch (
-            error: unknown
-        ) {
-            setMutationError(
-                error instanceof Error
-                    ? error.message
-                    : 'Unable to update cart item.',
-            )
-        } finally {
-            setProcessingKey(
-                null,
-            )
-        }
+    if (Drawer) {
+        return <Drawer id={id} cart={cart} onClose={onClose} />
     }
-
-    const removeItem = async (
-        item: StorefrontCartItem,
-    ) => {
-        if (
-            processingKey !== null
-            || promoProcessing
-        ) {
-            return
-        }
-
-        setProcessingKey(
-            item.key,
-        )
-
-        setMutationError(
-            null,
-        )
-
-        setPromoError(
-            null,
-        )
-
-        setPromoStatus(
-            null,
-        )
-
-        try {
-            const response =
-                await fetch(
-                    `/cart/items/${encodeURIComponent(
-                        item.key,
-                    )}`,
-                    {
-                        method:
-                            'DELETE',
-
-                        credentials:
-                            'same-origin',
-
-                        headers:
-                            jsonRequestHeaders(),
-                    },
-                )
-
-            if (!response.ok) {
-                throw new Error(
-                    'Unable to remove cart item.',
-                )
-            }
-
-            const nextCart =
-                (await response.json()) as
-                    StorefrontCart
-
-            dispatchCartChanged(
-                nextCart,
-            )
-        } catch (
-            error: unknown
-        ) {
-            setMutationError(
-                error instanceof Error
-                    ? error.message
-                    : 'Unable to remove cart item.',
-            )
-        } finally {
-            setProcessingKey(
-                null,
-            )
-        }
-    }
-
-    const applyPromoCode = (
-        event: FormEvent<HTMLFormElement>,
-    ) => {
-        event.preventDefault()
-
-        if (
-            promoProcessing
-            || processingKey !== null
-        ) {
-            return
-        }
-
-        const code =
-            promoCode.trim()
-
-        if (code === '') {
-            setPromoError(
-                'Enter a promo code.',
-            )
-
-            return
-        }
-
-        setPromoProcessing(
-            true,
-        )
-
-        setPromoError(
-            null,
-        )
-
-        setPromoStatus(
-            null,
-        )
-
-        router.post(
-            route(
-                'cart.promo-code.store',
-            ),
-            {
-                code,
-            },
-            {
-                preserveScroll:
-                    true,
-
-                preserveState:
-                    true,
-
-                onError: (
-                    errors,
-                ) => {
-                    setPromoError(
-                        errors.promo_code ??
-                            errors.code ??
-                            'Unable to apply promo code.',
-                    )
-                },
-
-                onSuccess: () => {
-                    void (
-                        async () => {
-                            try {
-                                await refreshCart()
-
-                                setPromoCode(
-                                    '',
-                                )
-
-                                setPromoStatus(
-                                    'Promo code applied successfully.',
-                                )
-                            } catch (
-                                error: unknown
-                            ) {
-                                setPromoError(
-                                    error instanceof
-                                        Error
-                                        ? error.message
-                                        : 'Promo code was applied, but the cart could not be refreshed.',
-                                )
-                            }
-                        }
-                    )()
-                },
-
-                onFinish: () => {
-                    setPromoProcessing(
-                        false,
-                    )
-                },
-            },
-        )
-    }
-
-    const removePromoCode =
-        () => {
-            if (
-                promoProcessing
-                || processingKey !==
-                    null
-            ) {
-                return
-            }
-
-            setPromoProcessing(
-                true,
-            )
-
-            setPromoError(
-                null,
-            )
-
-            setPromoStatus(
-                null,
-            )
-
-            router.delete(
-                route(
-                    'cart.promo-code.destroy',
-                ),
-                {
-                    preserveScroll:
-                        true,
-
-                    preserveState:
-                        true,
-
-                    onError: () => {
-                        setPromoError(
-                            'Unable to remove promo code.',
-                        )
-                    },
-
-                    onSuccess: () => {
-                        void (
-                            async () => {
-                                try {
-                                    await refreshCart()
-
-                                    setPromoCode(
-                                        '',
-                                    )
-
-                                    setPromoStatus(
-                                        'Promo code removed.',
-                                    )
-                                } catch (
-                                    error: unknown
-                                ) {
-                                    setPromoError(
-                                        error instanceof
-                                            Error
-                                            ? error.message
-                                            : 'Promo code was removed, but the cart could not be refreshed.',
-                                    )
-                                }
-                            }
-                        )()
-                    },
-
-                    onFinish: () => {
-                        setPromoProcessing(
-                            false,
-                        )
-                    },
-                },
-            )
-        }
 
     return (
         <div className="fixed inset-0 z-[100] overflow-hidden">
-            <button
-                type="button"
-                aria-label="Close cart"
-                onClick={onClose}
-                className="absolute inset-0 bg-black/60"
-            />
-
-            <aside
-                ref={drawerRef}
-                id={id}
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="cart-drawer-title"
-                aria-describedby="cart-drawer-summary"
-                tabIndex={-1}
-                className="absolute right-0 top-0 flex h-full w-full max-w-md min-w-0 flex-col overflow-hidden border-l border-neutral-800 bg-neutral-950 shadow-2xl outline-none"
-            >
+            <button type="button" aria-label="Close cart" onClick={onClose} className="absolute inset-0 bg-black/60" />
+            <aside ref={loadingRef} id={id} role="dialog" aria-modal="true" aria-labelledby="cart-drawer-title" tabIndex={-1}
+                className="absolute right-0 top-0 flex h-full w-full max-w-md min-w-0 flex-col overflow-hidden border-l border-neutral-800 bg-neutral-950 shadow-2xl outline-none">
                 <div className="flex shrink-0 items-center justify-between gap-4 border-b border-neutral-800 px-4 py-4 sm:px-5">
-                    <div className="min-w-0">
-                        <h2
-                            id="cart-drawer-title"
-                            className="truncate text-sm font-bold text-white"
-                        >
-                            Your Cart
-                        </h2>
-
-                        <p
-                            id="cart-drawer-summary"
-                            className="mt-1 text-xs text-neutral-500"
-                        >
-                            {cart.item_count ===
-                            1
-                                ? '1 item'
-                                : `${cart.item_count} items`}
-                        </p>
-                    </div>
-
-                    <button
-                        type="button"
-                        onClick={
-                            onClose
-                        }
-                        aria-label="Close cart drawer"
-                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-neutral-800 text-neutral-400 transition hover:bg-neutral-900 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                    >
-                        <X
-                            className="h-4 w-4"
-                            aria-hidden="true"
-                        />
+                    <h2 id="cart-drawer-title" className="truncate text-sm font-bold text-white">Your Cart</h2>
+                    <button type="button" onClick={onClose} aria-label="Close cart drawer" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-neutral-800 text-neutral-400 transition hover:bg-neutral-900 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+                        <X className="h-4 w-4" aria-hidden="true" />
                     </button>
                 </div>
-
-                {mutationError && (
-                    <div
-                        role="alert"
-                        className="shrink-0 border-b border-red-500/20 bg-red-500/10 px-4 py-3 text-xs text-red-300 sm:px-5"
-                    >
-                        {
-                            mutationError
-                        }
+                <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-8 text-center">
+                    <div className="max-w-xs">
+                        <p role={failed ? 'alert' : 'status'} className="mt-2 text-sm leading-6 text-neutral-500">
+                            {failed ? 'Unable to load the cart drawer. Open the cart page to continue.' : 'Loading your cart…'}
+                        </p>
+                        <Link href={route('cart.show')} onClick={onClose} className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-neutral-700 px-4 text-sm font-semibold text-white transition hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400">View cart</Link>
                     </div>
-                )}
-
-                {cart.items.length ===
-                0 ? (
-                    <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-8 text-center">
-                        <div className="max-w-xs">
-                            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-neutral-900 text-neutral-500">
-                                <ShoppingBag
-                                    className="h-6 w-6"
-                                    aria-hidden="true"
-                                />
-                            </span>
-
-                            <h3 className="mt-5 text-base font-semibold text-white">
-                                Your cart
-                                is empty
-                            </h3>
-
-                            <p className="mt-2 text-sm leading-6 text-neutral-500">
-                                Add products
-                                from the
-                                store and
-                                they will
-                                appear here.
-                            </p>
-
-                            <Link
-                                href="/products"
-                                onClick={
-                                    onClose
-                                }
-                                className="mt-5 inline-flex min-h-11 items-center justify-center rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white transition hover:bg-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
-                            >
-                                Browse
-                                products
-                            </Link>
-                        </div>
-                    </div>
-                ) : (
-                    <>
-                        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-5">
-                            <ul className="space-y-4">
-                                {cart.items.map(
-                                    (
-                                        item,
-                                    ) => {
-                                        const processing =
-                                            processingKey ===
-                                            item.key
-
-                                        return (
-                                            <li
-                                                key={
-                                                    item.key
-                                                }
-                                                className="min-w-0 rounded-xl border border-neutral-800 bg-neutral-900/70 p-3"
-                                            >
-                                                <div className="flex min-w-0 gap-3">
-                                                    <Link
-                                                        href={`/products/${item.slug}`}
-                                                        onClick={
-                                                            onClose
-                                                        }
-                                                        className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                                                        aria-label={`View ${item.name}`}
-                                                    >
-                                                        {item.image_url ? (
-                                                            <img
-                                                                src={
-                                                                    item.image_url
-                                                                }
-                                                                alt=""
-                                                                loading="lazy"
-                                                                decoding="async"
-                                                                className="h-full w-full object-cover"
-                                                            />
-                                                        ) : (
-                                                            <span className="flex h-full w-full items-center justify-center text-neutral-600">
-                                                                <ShoppingBag
-                                                                    className="h-5 w-5"
-                                                                    aria-hidden="true"
-                                                                />
-                                                            </span>
-                                                        )}
-                                                    </Link>
-
-                                                    <div className="min-w-0 flex-1">
-                                                        <Link
-                                                            href={`/products/${item.slug}`}
-                                                            onClick={
-                                                                onClose
-                                                            }
-                                                            className="line-clamp-2 break-words text-sm font-semibold text-white transition hover:text-indigo-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                                                        >
-                                                            {
-                                                                item.name
-                                                            }
-                                                        </Link>
-
-                                                        {item.variant_name && (
-                                                            <p
-                                                                title={
-                                                                    item.variant_name
-                                                                }
-                                                                className="mt-1 min-w-0 truncate text-xs text-neutral-500"
-                                                            >
-                                                                {
-                                                                    item.variant_name
-                                                                }
-                                                            </p>
-                                                        )}
-
-                                                        <p className="mt-2 break-words text-xs font-semibold text-neutral-300">
-                                                            {formatMoney(
-                                                                item.unit_price,
-                                                            )}
-                                                        </p>
-                                                    </div>
-
-                                                    <button
-                                                        type="button"
-                                                        disabled={
-                                                            processing ||
-                                                            promoProcessing
-                                                        }
-                                                        onClick={() => {
-                                                            void removeItem(
-                                                                item,
-                                                            )
-                                                        }}
-                                                        aria-label={`Remove ${item.name} from cart`}
-                                                        className="h-fit shrink-0 rounded px-1 py-1 text-xs font-semibold text-neutral-500 transition hover:text-red-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 disabled:cursor-wait disabled:opacity-50"
-                                                    >
-                                                        Remove
-                                                    </button>
-                                                </div>
-
-                                                <div className="mt-3 flex min-w-0 items-center justify-between gap-3 border-t border-neutral-800 pt-3">
-                                                    <div
-                                                        className="inline-flex shrink-0 items-center rounded-lg border border-neutral-700"
-                                                        aria-label={`Quantity for ${item.name}`}
-                                                    >
-                                                        <button
-                                                            type="button"
-                                                            disabled={
-                                                                processing ||
-                                                                promoProcessing
-                                                            }
-                                                            onClick={() => {
-                                                                void updateQuantity(
-                                                                    item,
-                                                                    item.quantity -
-                                                                        1,
-                                                                )
-                                                            }}
-                                                            aria-label={`Decrease quantity of ${item.name}`}
-                                                            className="inline-flex h-10 w-10 items-center justify-center text-neutral-300 transition hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-wait disabled:opacity-50"
-                                                        >
-                                                            −
-                                                        </button>
-
-                                                        <span
-                                                            className="min-w-8 text-center text-xs font-bold text-white"
-                                                            aria-live="polite"
-                                                        >
-                                                            {
-                                                                item.quantity
-                                                            }
-                                                        </span>
-
-                                                        <button
-                                                            type="button"
-                                                            disabled={
-                                                                processing ||
-                                                                promoProcessing ||
-                                                                item.quantity >=
-                                                                    99
-                                                            }
-                                                            onClick={() => {
-                                                                void updateQuantity(
-                                                                    item,
-                                                                    item.quantity +
-                                                                        1,
-                                                                )
-                                                            }}
-                                                            aria-label={`Increase quantity of ${item.name}`}
-                                                            className="inline-flex h-10 w-10 items-center justify-center text-neutral-300 transition hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-wait disabled:opacity-50"
-                                                        >
-                                                            +
-                                                        </button>
-                                                    </div>
-
-                                                    <p className="min-w-0 break-words text-right text-sm font-bold text-white">
-                                                        {formatMoney(
-                                                            item.line_total,
-                                                        )}
-                                                    </p>
-                                                </div>
-                                            </li>
-                                        )
-                                    },
-                                )}
-                            </ul>
-
-                            {/* Promo code */}
-                            <section
-                                aria-labelledby="cart-promo-heading"
-                                className="mt-5 rounded-xl border border-neutral-800 bg-neutral-900/60 p-4"
-                            >
-                                <h3
-                                    id="cart-promo-heading"
-                                    className="text-sm font-bold text-white"
-                                >
-                                    Promo code
-                                </h3>
-
-                                {cart.promo ? (
-                                    <div className="mt-3">
-                                        <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-3">
-                                            <div className="flex min-w-0 items-start justify-between gap-3">
-                                                <div className="min-w-0">
-                                                    <p className="text-xs font-semibold text-emerald-300">
-                                                        Promo
-                                                        applied
-                                                    </p>
-
-                                                    <p className="mt-1 break-all text-sm font-bold text-white">
-                                                        {
-                                                            cart.promo
-                                                                .code
-                                                        }
-                                                    </p>
-
-                                                    <p className="mt-1 text-xs text-neutral-400">
-                                                        You
-                                                        save{' '}
-                                                        <span className="font-semibold text-emerald-300">
-                                                            {formatMoney(
-                                                                cart
-                                                                    .promo
-                                                                    .discount_amount,
-                                                            )}
-                                                        </span>
-                                                    </p>
-                                                </div>
-
-                                                <button
-                                                    type="button"
-                                                    disabled={
-                                                        promoProcessing ||
-                                                        processingKey !==
-                                                            null
-                                                    }
-                                                    onClick={
-                                                        removePromoCode
-                                                    }
-                                                    className="shrink-0 rounded-lg border border-red-500/20 px-3 py-2 text-xs font-semibold text-red-300 transition hover:bg-red-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 disabled:cursor-wait disabled:opacity-50"
-                                                >
-                                                    {promoProcessing
-                                                        ? 'Removing...'
-                                                        : 'Remove'}
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                ) : (
-                                    <form
-                                        onSubmit={
-                                            applyPromoCode
-                                        }
-                                        className="mt-3"
-                                    >
-                                        <label
-                                            htmlFor={`${id}-promo-code`}
-                                            className="sr-only"
-                                        >
-                                            Promo
-                                            code
-                                        </label>
-
-                                        <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
-                                            <input
-                                                id={`${id}-promo-code`}
-                                                type="text"
-                                                value={
-                                                    promoCode
-                                                }
-                                                onChange={(
-                                                    event,
-                                                ) => {
-                                                    setPromoCode(
-                                                        event
-                                                            .target
-                                                            .value,
-                                                    )
-
-                                                    if (
-                                                        promoError !==
-                                                        null
-                                                    ) {
-                                                        setPromoError(
-                                                            null,
-                                                        )
-                                                    }
-                                                }}
-                                                autoComplete="off"
-                                                maxLength={
-                                                    100
-                                                }
-                                                disabled={
-                                                    promoProcessing ||
-                                                    processingKey !==
-                                                        null
-                                                }
-                                                placeholder="Enter promo code"
-                                                aria-describedby={
-                                                    promoError
-                                                        ? `${id}-promo-error`
-                                                        : undefined
-                                                }
-                                                aria-invalid={
-                                                    promoError !==
-                                                    null
-                                                }
-                                                className="min-h-11 min-w-0 flex-1 rounded-lg border border-neutral-700 bg-neutral-950 px-3 text-sm font-medium text-white outline-none placeholder:text-neutral-600 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 disabled:cursor-wait disabled:opacity-60"
-                                            />
-
-                                            <button
-                                                type="submit"
-                                                disabled={
-                                                    promoProcessing ||
-                                                    processingKey !==
-                                                        null ||
-                                                    promoCode.trim() ===
-                                                        ''
-                                                }
-                                                className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white transition hover:bg-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:bg-neutral-800 disabled:text-neutral-500"
-                                            >
-                                                {promoProcessing
-                                                    ? 'Applying...'
-                                                    : 'Apply'}
-                                            </button>
-                                        </div>
-                                    </form>
-                                )}
-
-                                {promoError && (
-                                    <p
-                                        id={`${id}-promo-error`}
-                                        role="alert"
-                                        className="mt-3 rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-xs leading-5 text-red-300"
-                                    >
-                                        {
-                                            promoError
-                                        }
-                                    </p>
-                                )}
-
-                                {promoStatus && (
-                                    <p
-                                        role="status"
-                                        aria-live="polite"
-                                        className="mt-3 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-xs leading-5 text-emerald-300"
-                                    >
-                                        {
-                                            promoStatus
-                                        }
-                                    </p>
-                                )}
-                            </section>
-                        </div>
-
-                        {/* Authoritative totals */}
-                        <div className="shrink-0 border-t border-neutral-800 bg-neutral-950 p-4 sm:p-5">
-                            <div className="space-y-2.5">
-                                <div className="flex min-w-0 items-center justify-between gap-4 text-sm">
-                                    <span className="shrink-0 font-medium text-neutral-400">
-                                        Subtotal
-                                    </span>
-
-                                    <strong className="min-w-0 break-words text-right text-sm text-white">
-                                        {formatMoney(
-                                            cart.subtotal,
-                                        )}
-                                    </strong>
-                                </div>
-
-                                {cart.discount_total >
-                                    0 && (
-                                    <div className="flex min-w-0 items-center justify-between gap-4 text-sm">
-                                        <span className="shrink-0 font-medium text-emerald-400">
-                                            Discount
-                                        </span>
-
-                                        <strong className="min-w-0 break-words text-right text-sm text-emerald-300">
-                                            −{' '}
-                                            {formatMoney(
-                                                cart.discount_total,
-                                            )}
-                                        </strong>
-                                    </div>
-                                )}
-
-                                <div className="border-t border-neutral-800 pt-3">
-                                    <div className="flex min-w-0 items-center justify-between gap-4">
-                                        <span className="font-semibold text-white">
-                                            Cart
-                                            total
-                                        </span>
-
-                                        <strong className="min-w-0 break-words text-right text-lg text-white">
-                                            {formatMoney(
-                                                cart.grand_total,
-                                            )}
-                                        </strong>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <p className="mt-3 text-xs leading-5 text-neutral-500">
-                                Shipping
-                                and taxes
-                                are
-                                calculated
-                                during
-                                checkout.
-                                Promo
-                                discounts
-                                are
-                                verified by
-                                the server.
-                            </p>
-
-                            <Link
-                                href={route('cart.show')}
-                                onClick={onClose}
-                                className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-neutral-700 px-4 text-sm font-semibold text-white transition hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
-                            >
-                                View cart
-                            </Link>
-
-                            <Link
-                                href={route(
-                                    'checkout.index',
-                                )}
-                                onClick={
-                                    onClose
-                                }
-                                className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-indigo-600 px-5 text-sm font-semibold text-white transition hover:bg-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
-                            >
-                                Proceed to
-                                checkout
-                            </Link>
-                        </div>
-                    </>
-                )}
+                </div>
             </aside>
         </div>
     )
@@ -2176,26 +1338,6 @@ function AccountMenu({
     )
 }
 
-function resolveGuestAccountUrl(value: string, fallback: string): string {
-    const normalized = value.trim()
-
-    return normalized === '' || normalized === '#' ? fallback : normalized
-}
-
-function accountInitials(name: string): string {
-    const parts = name.trim().split(/\s+/).filter(Boolean)
-
-    if (parts.length === 0) {
-        return '?'
-    }
-
-    if (parts.length === 1) {
-        return parts[0].slice(0, 2).toUpperCase()
-    }
-
-    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
-}
-
 function DesktopNavigation({
     config,
     megaMenuId,
@@ -2273,559 +1415,33 @@ function DesktopNavigation({
     )
 }
 
-function MegaMenu({
-    id,
-    config,
-    categories,
-}: {
-    id: string
-    config: HeaderConfig
-    categories: StorefrontCategoryMenu
-}) {
-    if (!config.navigation.enabled || !config.mega_menu.enabled) {
-        return null
-    }
+const megaNavigation = createSectionFamilyResource(() => import('./MegaMenuRuntime'))
+const mobileNavigation = createSectionFamilyResource(() => import('./MobileMenuRuntime'))
 
-    const hasCatalogCategories = categories.length > 0
+type MegaNavigationProps = Parameters<typeof import('./MegaMenuRuntime').default>[0]
+type MobileNavigationProps = Parameters<typeof import('./MobileMenuRuntime').default>[0]
 
+function NavigationPending({ id, mobile, failed = false }: { id: string; mobile: boolean; failed?: boolean }) {
     return (
-        <nav
-            id={id}
-            aria-label="Product categories"
-            {...builderStyleProps(config.style, 'navigation')}
-            className="hidden min-w-0 border-b border-neutral-800 bg-neutral-900 lg:block"
-        >
-            <div className="mx-auto grid w-full max-w-7xl min-w-0 grid-cols-12 gap-6 px-4 py-7 sm:px-6 lg:px-8 xl:gap-8">
-                <div className="col-span-8 grid min-w-0 grid-cols-2 gap-x-6 gap-y-6 xl:grid-cols-3 xl:gap-x-8">
-                    {hasCatalogCategories
-                        ? categories.map((category) => (
-                              <section key={category.id} className="min-w-0">
-                                  <Link
-                                      href={`/category/${encodeURIComponent(category.slug)}`}
-                                      title={category.name}
-                                      className="inline-flex max-w-full items-center gap-2 rounded-sm text-xs font-bold uppercase tracking-[0.08em] text-white transition hover:text-indigo-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                                  >
-                                      <span className="min-w-0 truncate">{category.name}</span>
-                                      <ChevronDown
-                                          className="-rotate-90 h-3 w-3 shrink-0 text-neutral-600"
-                                          aria-hidden="true"
-                                      />
-                                  </Link>
-
-                                  {category.children.length > 0 ? (
-                                      <div className="mt-3 space-y-2.5">
-                                          {category.children.map((child) => (
-                                              <Link
-                                                  key={child.id}
-                                                  href={`/category/${encodeURIComponent(child.slug)}`}
-                                                  title={child.name}
-                                                  className="block truncate rounded-sm text-xs text-neutral-400 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                                              >
-                                                  {child.name}
-                                              </Link>
-                                          ))}
-                                      </div>
-                                  ) : (
-                                      <p className="mt-3 text-xs text-neutral-600">
-                                          Browse products
-                                      </p>
-                                  )}
-                              </section>
-                          ))
-                        : config.mega_menu.groups
-                              .filter(
-                                  (group) =>
-                                      group.heading.trim() !== '' ||
-                                      group.links.some((link) => link.label.trim() !== ''),
-                              )
-                              .map((group, groupIndex) => (
-                                  <section
-                                      key={`${group.heading}-${groupIndex}`}
-                                      className="min-w-0"
-                                  >
-                                      {group.heading && (
-                                          <h2
-                                              title={group.heading}
-                                              className="truncate text-xs font-bold uppercase tracking-[0.08em] text-white"
-                                          >
-                                              {group.heading}
-                                          </h2>
-                                      )}
-
-                                      <div className="mt-3 space-y-2.5">
-                                          {group.links
-                                              .filter((link) => link.label.trim() !== '')
-                                              .map((link, linkIndex) => (
-                                                  <Link
-                                                      key={`${link.label}-${linkIndex}`}
-                                                      href={link.url || '#'}
-                                                      title={link.label}
-                                                      className="block truncate rounded-sm text-xs text-neutral-400 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                                                  >
-                                                      {link.label}
-                                                  </Link>
-                                              ))}
-                                      </div>
-                                  </section>
-                              ))}
-                </div>
-
-                {config.mega_menu.promotion.enabled && (
-                    <div className="col-span-4 min-w-0">
-                        <Link
-                            href={config.mega_menu.promotion.url || '#'}
-                            className="flex h-full min-h-44 min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-indigo-500/20 bg-gradient-to-br from-indigo-950 via-violet-950 to-neutral-950 p-5 transition hover:border-indigo-400/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                        >
-                            <div className="min-w-0">
-                                {config.mega_menu.promotion.eyebrow && (
-                                    <p className="truncate text-[10px] font-bold uppercase tracking-[0.12em] text-indigo-400">
-                                        {config.mega_menu.promotion.eyebrow}
-                                    </p>
-                                )}
-
-                                <p className="mt-2 line-clamp-4 max-w-xs break-words text-lg font-black leading-tight text-white">
-                                    {config.mega_menu.promotion.title}
-                                </p>
-                            </div>
-
-                            {config.mega_menu.promotion.button_label && (
-                                <span className="mt-5 inline-flex min-h-9 max-w-full items-center rounded-lg bg-white px-3 text-xs font-bold text-neutral-950">
-                                    <span className="truncate">
-                                        {config.mega_menu.promotion.button_label}
-                                    </span>
-                                </span>
-                            )}
-                        </Link>
-                    </div>
-                )}
-            </div>
-        </nav>
-    )
-}
-
-function MobileMenu({
-    id,
-    config,
-    user,
-    wishlistCount,
-    categories,
-    searchQuery,
-    onSearchQueryChange,
-    onClose,
-}: {
-    id: string
-    config: HeaderConfig
-    user: StorefrontAuthUser | null
-    wishlistCount: number
-    categories: StorefrontCategoryMenu
-    searchQuery: string
-    onSearchQueryChange: (value: string) => void
-    onClose: () => void
-}) {
-    const submitSearch = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault()
-
-        const query = searchQuery.trim()
-
-        if (query === '') {
-            return
-        }
-
-        onClose()
-
-        router.get(
-            '/products',
-            {
-                q: query,
-            },
-            {
-                preserveScroll: false,
-            },
-        )
-    }
-
-    return (
-        <div
-            id={id}
-            {...builderStyleProps(config.style, 'navigation')}
-            className="max-h-[calc(100dvh-4rem)] min-w-0 overflow-y-auto overscroll-contain border-b border-neutral-800 bg-neutral-950 p-3 sm:p-4 lg:hidden"
-        >
-            <div className="mx-auto w-full max-w-7xl min-w-0">
-                <div className="mb-4 flex min-w-0 items-center justify-between gap-3">
-                    <div className="min-w-0">
-                        <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-neutral-500">
-                            Menu
-                        </p>
-                        <p className="mt-1 truncate text-sm font-semibold text-white">
-                            Browse store
-                        </p>
-                    </div>
-
-                    <button
-                        type="button"
-                        aria-label="Close navigation"
-                        onClick={onClose}
-                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-neutral-800 bg-neutral-900 text-neutral-400 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                    >
-                        <X className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                </div>
-
-                {config.mobile.search_enabled && (
-                    <form
-                        role="search"
-                        onSubmit={submitSearch}
-                        className="mb-4 flex min-h-11 min-w-0 items-center gap-2 rounded-xl border border-neutral-800 bg-neutral-900 px-3 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20"
-                    >
-                        <Search className="h-4 w-4 shrink-0 text-neutral-500" aria-hidden="true" />
-
-                        <input
-                            type="search"
-                            aria-label="Search products"
-                            value={searchQuery}
-                            placeholder={config.mobile.search_placeholder}
-                            autoComplete="off"
-                            onChange={(event) => onSearchQueryChange(event.target.value)}
-                            className="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm text-white outline-none placeholder:text-neutral-500 focus:ring-0"
-                        />
-
-                        <button
-                            type="submit"
-                            aria-label="Search products"
-                            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white transition hover:bg-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
-                        >
-                            <Search className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                    </form>
-                )}
-
-                <nav aria-label="Mobile navigation" className="min-w-0 space-y-2">
-                    {categories.length > 0 && (
-                        <section className="mb-4 min-w-0">
-                            <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.1em] text-neutral-500">
-                                Categories
-                            </p>
-
-                            <div className="space-y-2">
-                                {categories.map((category) => (
-                                    <div
-                                        key={category.id}
-                                        className="min-w-0 overflow-hidden rounded-xl border border-neutral-800 bg-neutral-900"
-                                    >
-                                        <Link
-                                            href={`/category/${encodeURIComponent(category.slug)}`}
-                                            onClick={onClose}
-                                            title={category.name}
-                                            className="flex min-h-11 min-w-0 items-center justify-between gap-3 px-3 text-sm font-semibold text-white transition hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                                        >
-                                            <span className="min-w-0 truncate">
-                                                {category.name}
-                                            </span>
-                                            <ChevronDown
-                                                className="-rotate-90 h-3.5 w-3.5 shrink-0 text-neutral-600"
-                                                aria-hidden="true"
-                                            />
-                                        </Link>
-
-                                        {category.children.length > 0 && (
-                                            <div className="border-t border-neutral-800 px-2 py-2">
-                                                {category.children.map((child) => (
-                                                    <Link
-                                                        key={child.id}
-                                                        href={`/category/${encodeURIComponent(child.slug)}`}
-                                                        onClick={onClose}
-                                                        title={child.name}
-                                                        className="flex min-h-10 min-w-0 items-center rounded-lg px-3 text-xs text-neutral-400 transition hover:bg-neutral-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                                                    >
-                                                        <span className="min-w-0 truncate">
-                                                            {child.name}
-                                                        </span>
-                                                    </Link>
-                                                ))}
-                                            </div>
-                                        )}
-                                    </div>
-                                ))}
-                            </div>
-                        </section>
-                    )}
-
-                    {config.mobile.menu_links
-                        .filter((link) => link.label.trim() !== '')
-                        .map((link, index) => (
-                            <Link
-                                key={`${link.label}-${index}`}
-                                href={link.url || '#'}
-                                onClick={onClose}
-                                title={link.label}
-                                className={[
-                                    'flex min-h-11 min-w-0 items-center justify-between rounded-xl px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500',
-                                    link.style === 'primary'
-                                        ? 'bg-indigo-600 text-white hover:bg-indigo-500'
-                                        : link.style === 'highlight'
-                                          ? 'border border-amber-500/30 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20'
-                                          : 'border border-neutral-800 bg-neutral-900 text-neutral-300 hover:bg-neutral-800',
-                                ].join(' ')}
-                            >
-                                <span className="min-w-0 truncate">{link.label}</span>
-                                <ChevronDown
-                                    className="-rotate-90 h-3.5 w-3.5 shrink-0 opacity-60"
-                                    aria-hidden="true"
-                                />
-                            </Link>
-                        ))}
-                </nav>
-
-                {config.actions.account.enabled && (
-                    <MobileAccountSection
-                        config={config}
-                        user={user}
-                        wishlistCount={wishlistCount}
-                        onClose={onClose}
-                    />
-                )}
-            </div>
+        <div id={id} className={mobile ? 'p-3 lg:hidden' : 'hidden p-3 lg:block'}>
+            <p role={failed ? 'alert' : 'status'}>
+                {failed ? 'Unable to load navigation. Reload the page to try again.' : 'Loading navigation…'}
+            </p>
+            {failed && <button type="button" onClick={() => window.location.reload()}>Reload page</button>}
         </div>
     )
 }
 
-function MobileAccountSection({
-    config,
-    user,
-    wishlistCount,
-    onClose,
-}: {
-    config: HeaderConfig
-    user: StorefrontAuthUser | null
-    wishlistCount: number
-    onClose: () => void
-}) {
-    const loginUrl = resolveGuestAccountUrl(config.actions.account.guest_login_url, '/login')
-    const registerUrl = resolveGuestAccountUrl(
-        config.actions.account.guest_register_url,
-        '/register',
-    )
-    const emailVerified = user?.email_verified_at != null
+function DeferredMegaMenu(props: MegaNavigationProps) {
+    const result = megaNavigation.read()
+    if ('failed' in result) return <NavigationPending id={props.id} mobile={false} failed />
+    const Menu = result.value.default
+    return <Menu {...props} />
+}
 
-    const signOut = () => {
-        onClose()
-
-        router.post(
-            route('logout'),
-            {},
-            {
-                preserveScroll: false,
-            },
-        )
-    }
-
-    return (
-        <section
-            aria-labelledby="mobile-account-heading"
-            data-mwt-style-exempt
-            className="mt-5 min-w-0 border-t border-neutral-800 pt-5"
-        >
-            <div className="mb-3 min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-neutral-500">
-                    Account
-                </p>
-
-                <h2
-                    id="mobile-account-heading"
-                    className="mt-1 truncate text-sm font-semibold text-white"
-                >
-                    {user ? 'Your customer account' : 'Sign in to your account'}
-                </h2>
-            </div>
-
-            {user ? (
-                <div className="min-w-0 space-y-3">
-                    <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-neutral-800 bg-neutral-900 p-3.5">
-                        <span
-                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-xs font-bold text-white"
-                            aria-hidden="true"
-                        >
-                            {accountInitials(user.name)}
-                        </span>
-
-                        <div className="min-w-0 flex-1">
-                            <p
-                                className="truncate text-sm font-semibold text-white"
-                                title={user.name}
-                            >
-                                {user.name}
-                            </p>
-
-                            <p
-                                className="mt-0.5 truncate text-xs text-neutral-500"
-                                title={user.email}
-                            >
-                                {user.email}
-                            </p>
-
-                            <span
-                                className={[
-                                    'mt-2 inline-flex max-w-full rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide',
-                                    emailVerified
-                                        ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-300'
-                                        : 'border-amber-500/20 bg-amber-500/10 text-amber-300',
-                                ].join(' ')}
-                            >
-                                <span className="truncate">
-                                    {emailVerified ? 'Verified customer' : 'Verification required'}
-                                </span>
-                            </span>
-                        </div>
-                    </div>
-
-                    {!emailVerified && (
-                        <div
-                            role="status"
-                            className="rounded-2xl border border-amber-500/20 bg-amber-500/10 p-3.5"
-                        >
-                            <p className="text-xs font-semibold text-amber-200">
-                                Verify your email to unlock orders and the full customer area.
-                            </p>
-
-                            <p className="mt-1 text-[11px] leading-5 text-amber-200/70">
-                                Wishlist and profile remain available while verification is pending.
-                            </p>
-                        </div>
-                    )}
-
-                    <Link
-                        href={
-                            emailVerified
-                                ? route('customer.dashboard')
-                                : route('verification.notice')
-                        }
-                        onClick={onClose}
-                        className="flex min-h-12 w-full min-w-0 items-center justify-center truncate rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white transition hover:bg-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
-                    >
-                        {emailVerified ? 'Open customer dashboard' : 'Verify email'}
-                    </Link>
-
-                    <div
-                        className={[
-                            'grid min-w-0 gap-2',
-                            emailVerified ? 'grid-cols-3' : 'grid-cols-2',
-                        ].join(' ')}
-                        aria-label="Mobile customer shortcuts"
-                    >
-                        {emailVerified && (
-                            <Link
-                                href={route('customer.orders.index')}
-                                onClick={onClose}
-                                className="flex min-h-16 min-w-0 flex-col items-center justify-center rounded-xl border border-neutral-800 bg-neutral-900 px-2 py-2 text-center text-neutral-300 transition hover:bg-neutral-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                            >
-                                <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-
-                                <span className="mt-1 max-w-full truncate text-[10px] font-semibold">
-                                    Orders
-                                </span>
-                            </Link>
-                        )}
-
-                        <Link
-                            href={route('wishlist.index')}
-                            onClick={onClose}
-                            aria-label={
-                                wishlistCount > 0 ? `Wishlist, ${wishlistCount} items` : 'Wishlist'
-                            }
-                            className="relative flex min-h-16 min-w-0 flex-col items-center justify-center rounded-xl border border-neutral-800 bg-neutral-900 px-2 py-2 text-center text-neutral-300 transition hover:bg-neutral-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                        >
-                            <Heart
-                                className={[
-                                    'h-4 w-4',
-                                    wishlistCount > 0 ? 'fill-current text-indigo-400' : '',
-                                ].join(' ')}
-                                aria-hidden="true"
-                            />
-
-                            {wishlistCount > 0 && (
-                                <span
-                                    className="absolute right-2 top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-indigo-600 px-1 text-[8px] font-bold text-white"
-                                    aria-hidden="true"
-                                >
-                                    {wishlistCount > 99 ? '99+' : wishlistCount}
-                                </span>
-                            )}
-
-                            <span className="mt-1 max-w-full truncate text-[10px] font-semibold">
-                                Wishlist
-                            </span>
-                        </Link>
-
-                        <Link
-                            href={route('profile.edit')}
-                            onClick={onClose}
-                            className="flex min-h-16 min-w-0 flex-col items-center justify-center rounded-xl border border-neutral-800 bg-neutral-900 px-2 py-2 text-center text-neutral-300 transition hover:bg-neutral-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                        >
-                            <UserRound className="h-4 w-4" aria-hidden="true" />
-
-                            <span className="mt-1 max-w-full truncate text-[10px] font-semibold">
-                                Profile
-                            </span>
-                        </Link>
-                    </div>
-
-                    <button
-                        type="button"
-                        onClick={signOut}
-                        className="flex min-h-12 w-full items-center justify-center rounded-xl border border-red-500/20 bg-red-500/10 px-4 text-sm font-semibold text-red-300 transition hover:bg-red-500/20 hover:text-red-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
-                    >
-                        Sign out
-                    </button>
-                </div>
-            ) : (
-                <div className="min-w-0 rounded-2xl border border-neutral-800 bg-neutral-900 p-3.5">
-                    <div className="flex min-w-0 items-start gap-3">
-                        <span
-                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neutral-800 text-neutral-300"
-                            aria-hidden="true"
-                        >
-                            <UserRound className="h-4 w-4" />
-                        </span>
-
-                        <div className="min-w-0">
-                            <p className="text-sm font-semibold text-white">
-                                Keep your orders in one place
-                            </p>
-
-                            <p className="mt-1 text-xs leading-5 text-neutral-500">
-                                Sign in to reach your customer dashboard, orders, invoices, and
-                                profile.
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="mt-4 grid min-w-0 grid-cols-2 gap-2">
-                        <Link
-                            href={loginUrl}
-                            onClick={onClose}
-                            className="flex min-h-12 min-w-0 items-center justify-center truncate rounded-xl border border-neutral-700 bg-neutral-950 px-3 text-sm font-semibold text-neutral-200 transition hover:bg-neutral-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                        >
-                            Sign in
-                        </Link>
-
-                        <Link
-                            href={registerUrl}
-                            onClick={onClose}
-                            className="flex min-h-12 min-w-0 items-center justify-center truncate rounded-xl bg-white px-3 text-sm font-bold text-neutral-950 transition hover:bg-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                        >
-                            Create account
-                        </Link>
-                    </div>
-
-                    <Link
-                        href={route('password.request')}
-                        onClick={onClose}
-                        className="mt-3 inline-flex min-h-11 items-center rounded-lg px-1 text-xs font-semibold text-indigo-400 transition hover:text-indigo-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                    >
-                        Forgot your password?
-                    </Link>
-                </div>
-            )}
-        </section>
-    )
+function DeferredMobileMenu(props: MobileNavigationProps) {
+    const result = mobileNavigation.read()
+    if ('failed' in result) return <NavigationPending id={props.id} mobile failed />
+    const Menu = result.value.default
+    return <Menu {...props} />
 }

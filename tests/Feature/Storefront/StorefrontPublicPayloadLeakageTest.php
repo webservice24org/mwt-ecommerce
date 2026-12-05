@@ -16,16 +16,18 @@ use App\Models\ProductImage;
 use App\Models\ProductVariant;
 use App\Models\ProductVideo;
 use App\Support\Cache\StorefrontCatalogCache;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\UsesCommittedCacheDatabase;
 use Tests\TestCase;
 
 final class StorefrontPublicPayloadLeakageTest extends TestCase
 {
-    use RefreshDatabase;
+    use UsesCommittedCacheDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->setUpCommittedCacheDatabase();
 
         config()->set(
             'cache.storefront_store',
@@ -149,8 +151,6 @@ final class StorefrontPublicPayloadLeakageTest extends TestCase
                 'categories',
                 'images',
                 'variants',
-                'meta_title',
-                'meta_description',
                 'video',
             ],
             array_keys($payload),
@@ -633,8 +633,6 @@ final class StorefrontPublicPayloadLeakageTest extends TestCase
                 'categories',
                 'images',
                 'variants',
-                'meta_title',
-                'meta_description',
                 'video',
             ],
             array_keys($payload),

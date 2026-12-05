@@ -7,12 +7,14 @@ namespace App\Domain\PageBuilder\Queries;
 use App\Domain\PageBuilder\Data\PageSeoData;
 use App\Domain\PageBuilder\Data\StorefrontPageData;
 use App\Domain\PageBuilder\Enums\PageContentMode;
+use App\Domain\PageBuilder\Services\ClassicPageContentService;
 use App\Models\Page;
 
 final readonly class StorefrontPageQuery
 {
     public function __construct(
         private ResolvedPageSectionsQuery $sections,
+        private ClassicPageContentService $classicContent,
     ) {}
 
     /**
@@ -92,7 +94,7 @@ final readonly class StorefrontPageQuery
 
             contentMode: $page->content_mode,
 
-            content: $page->content,
+            content: $this->classicContent->sanitize($page->content),
 
             featuredImage: $page->featured_image,
 

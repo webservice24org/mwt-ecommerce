@@ -35,6 +35,17 @@ return [
             'driver' => 'sync',
         ],
 
+        // Dedicated worker lane; do not change the default or other workers.
+        'image-derivatives' => [
+            'driver' => 'database',
+            // Must share the default DB transaction with the work ledger.
+            'connection' => null,
+            'table' => 'jobs',
+            'queue' => 'image-derivatives',
+            'retry_after' => 900,
+            'after_commit' => true,
+        ],
+
         'database' => [
             'driver' => 'database',
             'connection' => env('DB_QUEUE_CONNECTION'),

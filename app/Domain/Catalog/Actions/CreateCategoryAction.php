@@ -5,15 +5,16 @@ declare(strict_types=1);
 namespace App\Domain\Catalog\Actions;
 
 use App\Domain\Catalog\Data\CreateCategoryData;
+use App\Domain\Catalog\Services\CatalogImageDerivativeLifecycle;
+use App\Domain\Catalog\Services\CatalogImageOwner;
 use App\Domain\Catalog\Services\CategoryHierarchyService;
 use App\Domain\Seo\Data\EntitySeoData;
 use App\Domain\Seo\Repositories\EntitySeoRepository;
 use App\Models\Category;
-use App\Support\Cache\StorefrontCatalogCache;
+use App\Support\Cache\DurableCacheEpoch;
 use App\Support\Media\ImageStorageService;
 use App\Support\Slugs\UniqueSlugGenerator;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
 use Throwable;
 
 final readonly class CreateCategoryAction
@@ -22,7 +23,6 @@ final readonly class CreateCategoryAction
         private UniqueSlugGenerator $slugGenerator,
         private CategoryHierarchyService $hierarchyService,
         private ImageStorageService $imageStorage,
-        private StorefrontCatalogCache $storefrontCache,
         private EntitySeoRepository $seoRepository,
     ) {}
 
@@ -41,7 +41,7 @@ final readonly class CreateCategoryAction
                 );
             }
 
-            $category = DB::transaction(
+            $category = app(DurableCacheEpoch::class)->catalogMutation(
                 function () use ($data, $imagePath, $seo): Category {
                     $this->hierarchyService
                         ->ensureParentExists(
@@ -97,7 +97,9 @@ final readonly class CreateCategoryAction
             throw $exception;
         }
 
-        $this->storefrontCache->invalidate();
+        if ($category->image_path !== null) {
+            app(CatalogImageDerivativeLifecycle::class)->afterChange(CatalogImageOwner::Category, $category->id);
+        }
 
         return $category;
     }

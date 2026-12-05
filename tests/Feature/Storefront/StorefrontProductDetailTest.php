@@ -42,14 +42,12 @@ final class StorefrontProductDetailTest extends TestCase
                     ->where('product.slug', 'public-product')
                     ->where('product.sku', 'PUBLIC-001')
                     ->where('product.pricing.price', 15_000)
-                    ->where(
-                        'product.meta_title',
-                        'Public Product SEO',
-                    )
-                    ->where(
-                        'product.meta_description',
-                        'Public product meta description.',
-                    ),
+                    ->where('product.short_description', 'Public short description.')
+                    ->where('product.description', 'Public product description.')
+                    ->missing('product.meta_title')
+                    ->missing('product.meta_description')
+                    ->where('seo.title', static fn (string $title): bool => str_contains($title, 'Public Product SEO'))
+                    ->where('seo.description', 'Public product meta description.'),
             );
     }
 

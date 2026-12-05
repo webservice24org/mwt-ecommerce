@@ -63,7 +63,7 @@ export default function SeoFormSection({
     descriptionMaxLength = 500,
 }: Props) {
     return (
-        <section className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-neutral-950">
+        <section className="rounded-xl border border-neutral-200 bg-white p-3 shadow-sm dark:border-neutral-800 dark:bg-neutral-950">
             <div>
                 <h2 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">
                     Search Engine Optimization

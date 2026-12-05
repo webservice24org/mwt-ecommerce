@@ -6,11 +6,10 @@ import type {
     ProductStatusOption,
     ProductType,
 } from '@/types/catalog'
-import { TiptapEditor } from '@microweb/laravel-tiptap-editor'
-import '@microweb/laravel-tiptap-editor/editor.css'
+import LazyProductDescriptionEditor from './LazyProductDescriptionEditor'
+import { areProductEditorsReady } from './productEditorSubmission'
 import type { InertiaFormProps } from '@inertiajs/react'
-import { useState, type FormEvent } from 'react'
-import './product-editor.css'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import SeoFormSection from '@/Components/Admin/Seo/SeoFormSection'
 import type { EntitySeoFormData } from '@/types/seo'
 
@@ -68,8 +67,33 @@ export default function ProductForm({
 }: Props) {
     const seoErrors = form.errors as Record<string, string | undefined>
     const [editorError, setEditorError] = useState('')
+    const formRef = useRef<HTMLFormElement>(null)
+    const [editorsReady, setEditorsReady] = useState(false)
+
+    useEffect(() => {
+        const element = formRef.current
+        if (!element) return
+
+        const sync = () => setEditorsReady(areProductEditorsReady(element))
+        const observer = new MutationObserver(sync)
+        observer.observe(element, {
+            subtree: true,
+            childList: true,
+            attributes: true,
+            attributeFilter: ['data-product-editor-state', 'data-editor-mode', 'contenteditable'],
+        })
+        sync()
+        return () => observer.disconnect()
+    }, [])
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
+        // Check the actual DOM synchronously, not a potentially stale readiness state.
+        if (!areProductEditorsReady(event.currentTarget)) {
+            event.preventDefault()
+            setEditorError('Both description editors must finish loading before saving. Resolve any editor error and try again.')
+            return
+        }
+
         // The package commits HTML code edits when returning to Visual mode.
         const codeEditor = event.currentTarget.querySelector<HTMLElement>(
             '.mw-product-editor .mw-tiptap-editor[data-editor-mode="code"]',
@@ -100,9 +124,9 @@ export default function ProductForm({
     }
 
     return (
-        <form onSubmit={submit} className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-            <div className="min-w-0 space-y-6">
-                <section className="min-w-0 rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
+        <form ref={formRef} onSubmit={submit} className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+            <div className="min-w-0 space-y-4">
+                <section className="min-w-0 rounded-xl border border-neutral-200 bg-white p-3 shadow-sm">
                     
 
                     <div className="min-w-0 space-y-5">
@@ -155,7 +179,7 @@ export default function ProductForm({
                                 Short description
                             </p>
                             <div role="group" aria-labelledby="short-description-label" className="mw-product-editor mw-product-editor--short mt-1 min-w-0">
-                                <TiptapEditor
+                                <LazyProductDescriptionEditor
                                     value={shortEditorValue(form.data.short_description)}
                                     onChange={(html) => form.setData('short_description', html)}
                                     minHeight={160}
@@ -178,7 +202,7 @@ export default function ProductForm({
                             <p className="text-sm font-medium text-neutral-900">Description</p>
 
                             <div className="mw-product-editor mt-1 min-w-0">
-                                <TiptapEditor
+                                <LazyProductDescriptionEditor
                                     value={form.data.description}
                                     onChange={(html) => form.setData('description', html)}
                                     minHeight={420}
@@ -203,7 +227,7 @@ export default function ProductForm({
                     </div>
                 </section>
 
-                <section className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
+                <section className="rounded-xl border border-neutral-200 bg-white p-3 shadow-sm">
                     <div className="mb-6">
                         <h2 className="text-base font-semibold text-neutral-900">
                             Product type & pricing
@@ -398,8 +422,8 @@ export default function ProductForm({
                 />
             </div>
 
-            <div className="space-y-6">
-                <section className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
+            <div className="space-y-4">
+                <section className="rounded-xl border border-neutral-200 bg-white p-3 shadow-sm">
                     <h2 className="text-sm font-semibold text-neutral-900">Publishing</h2>
 
                     <div className="mt-5 space-y-5">
@@ -578,10 +602,10 @@ export default function ProductForm({
 
                 <button
                     type="submit"
-                    disabled={form.processing}
+                    disabled={form.processing || !editorsReady}
                     className="inline-flex w-full items-center justify-center rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                    {form.processing ? 'Saving...' : submitLabel}
+                    {form.processing ? 'Saving...' : !editorsReady ? 'Waiting for editors...' : submitLabel}
                 </button>
             </div>
         </form>

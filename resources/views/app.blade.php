@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-mwt-css-scope="{{ \App\Support\Frontend\StylesheetScope::resolve(request()) }}">
 
 <head>
     <meta charset="utf-8">
@@ -11,9 +11,13 @@
 
     @include('partials.appearance-bootstrap')
 
+    @if (isset($mwtCriticalImagePreload['srcset'], $mwtCriticalImagePreload['sizes']))
+        <link rel="preload" as="image" type="image/webp" imagesrcset="{{ $mwtCriticalImagePreload['srcset'] }}" imagesizes="{{ $mwtCriticalImagePreload['sizes'] }}" fetchpriority="high" data-mwt-critical-image-preload @if (isset($mwtCriticalImagePreload['media'])) media="{{ $mwtCriticalImagePreload['media'] }}" @endif>
+    @endif
+
     @routes
     @viteReactRefresh
-    @vite(['resources/js/app.tsx'])
+    @vite([\App\Support\Frontend\StylesheetScope::entry(request()), 'resources/css/appearance.css', 'resources/js/app.tsx'])
     @inertiaHead
 </head>
 

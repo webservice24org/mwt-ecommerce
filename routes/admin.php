@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\Catalog\ProductDescriptionMediaController;
 use App\Http\Controllers\Admin\Catalog\ProductImageController;
 use App\Http\Controllers\Admin\Catalog\ProductVariantController;
 use App\Http\Controllers\Admin\Catalog\ProductVideoController;
+use App\Http\Controllers\Admin\ClassicPageMediaController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\FooterBuilderController;
@@ -160,9 +161,10 @@ Route::middleware([
     Route::post('products/{product}/video', [ProductVideoController::class, 'store'])->name('products.video.store');
     Route::delete('products/{product}/video', [ProductVideoController::class, 'destroy'])->name('products.video.destroy');
 
-    Route::post('products/description-media', ProductDescriptionMediaController::class)->name('products.description-media.store');
+    Route::post('products/description-media', ProductDescriptionMediaController::class)->middleware('throttle:20,1')->name('products.description-media.store');
     Route::post('seo/media', SeoMediaController::class)->name('seo.media.store');
 
+    Route::post('pages/classic-media', ClassicPageMediaController::class)->middleware('throttle:20,1')->name('pages.classic-media.store');
     Route::resource('pages', PageController::class)->except(['show']);
 
     Route::get('pages/{page}/builder', PageBuilderController::class)->name('pages.builder');

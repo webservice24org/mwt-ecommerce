@@ -6,6 +6,7 @@ namespace App\Domain\Catalog\Data\Storefront;
 
 final readonly class StorefrontBrandDetailData
 {
+    /** @param  list<array{url: string, width: int, height: int, profile: string}>  $candidates */
     public function __construct(
         public int $id,
         public string $name,
@@ -14,6 +15,7 @@ final readonly class StorefrontBrandDetailData
         public ?string $logoUrl,
         public ?string $metaTitle,
         public ?string $metaDescription,
+        public array $candidates = [],
     ) {}
 
     /**
@@ -24,7 +26,8 @@ final readonly class StorefrontBrandDetailData
      *     description: string|null,
      *     logo_url: string|null,
      *     meta_title: string|null,
-     *     meta_description: string|null
+     *     meta_description: string|null,
+     *     candidates?: list<array{url: string, width: int, height: int, profile: string}>
      * }
      */
     public function toArray(): array
@@ -43,6 +46,7 @@ final readonly class StorefrontBrandDetailData
             'meta_title' => $this->metaTitle,
 
             'meta_description' => $this->metaDescription,
+            ...($this->candidates === [] ? [] : ['candidates' => $this->candidates]),
         ];
     }
 }

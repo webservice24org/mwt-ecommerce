@@ -45,6 +45,7 @@ export interface StorefrontPageBuilderCategory {
     slug: string
     description: string | null
     imageUrl: string | null
+    candidates?: unknown
     productCount: number | null
 }
 

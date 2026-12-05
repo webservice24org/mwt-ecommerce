@@ -6,22 +6,20 @@ namespace App\Domain\Catalog\Actions;
 
 use App\Domain\Catalog\Data\UpdateAttributeData;
 use App\Models\ProductAttribute;
-use App\Support\Cache\StorefrontCatalogCache;
+use App\Support\Cache\DurableCacheEpoch;
 use App\Support\Slugs\UniqueSlugGenerator;
-use Illuminate\Support\Facades\DB;
 
 final readonly class UpdateAttributeAction
 {
     public function __construct(
         private UniqueSlugGenerator $slugGenerator,
-        private StorefrontCatalogCache $storefrontCache,
     ) {}
 
     public function execute(
         ProductAttribute $attribute,
         UpdateAttributeData $data,
     ): ProductAttribute {
-        $updatedAttribute = DB::transaction(
+        $updatedAttribute = app(DurableCacheEpoch::class)->catalogMutation(
             function () use (
                 $attribute,
                 $data,
@@ -46,8 +44,6 @@ final readonly class UpdateAttributeAction
                 return $attribute->refresh();
             },
         );
-
-        $this->storefrontCache->invalidate();
 
         return $updatedAttribute;
     }

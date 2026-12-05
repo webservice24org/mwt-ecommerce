@@ -43,39 +43,39 @@ final class AiSeoAnalysisEnrichmentContextFactoryTest extends TestCase
             ),
 
             'source_snapshot' => [
-            'entity' => [
-                'type' => 'product',
+                'entity' => [
+                    'type' => 'product',
 
-                'id' => 99,
+                    'id' => 99,
 
-                'name' => 'Cable',
+                    'name' => 'Cable',
 
-                'slug' => 'cable',
-            ],
+                    'slug' => 'cable',
+                ],
             ],
 
             'resolved_seo' => [
-            'title' => 'Cable | Store',
+                'title' => 'Cable | Store',
 
-            'description' => 'Cable description.',
+                'description' => 'Cable description.',
 
-            'canonical_override' => 'https://example.com/protected',
+                'canonical_override' => 'https://example.com/protected',
 
-            'robots_index' => false,
+                'robots_index' => false,
 
-            'robots_follow' => false,
+                'robots_follow' => false,
 
-            'og_title' => 'Cable | Store',
+                'og_title' => 'Cable | Store',
 
-            'og_description' => 'Cable description.',
+                'og_description' => 'Cable description.',
 
-            'og_image' => 'https://example.com/protected.jpg',
+                'og_image' => 'https://example.com/protected.jpg',
 
-            'twitter_title' => 'Cable | Store',
+                'twitter_title' => 'Cable | Store',
 
-            'twitter_description' => 'Cable description.',
+                'twitter_description' => 'Cable description.',
 
-            'twitter_image' => 'https://example.com/protected-x.jpg',
+                'twitter_image' => 'https://example.com/protected-x.jpg',
             ],
 
             'score' => 70,
@@ -83,29 +83,29 @@ final class AiSeoAnalysisEnrichmentContextFactoryTest extends TestCase
             'grade' => AiSeoAnalysisGrade::NeedsWork,
 
             'breakdown' => [
-            'search_metadata' => [
-                'points' => 30,
+                'search_metadata' => [
+                    'points' => 30,
 
-                'max_points' => 50,
-            ],
+                    'max_points' => 50,
+                ],
             ],
 
             'rules' => [],
 
             'findings' => [
-            [
-                'id' => 'resolved_noindex_notice',
+                [
+                    'id' => 'resolved_noindex_notice',
 
-                'category' => 'search_metadata',
+                    'category' => 'search_metadata',
 
-                'severity' => 'info',
+                    'severity' => 'info',
 
-                'title' => 'Page resolves to noindex',
+                    'title' => 'Page resolves to noindex',
 
-                'message' => 'Indexing is disabled.',
+                    'message' => 'Indexing is disabled.',
 
-                'recommendation' => 'Confirm the noindex state is intentional.',
-            ],
+                    'recommendation' => 'Confirm the noindex state is intentional.',
+                ],
             ],
         ]);
 

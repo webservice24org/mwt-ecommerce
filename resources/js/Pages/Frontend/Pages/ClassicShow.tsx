@@ -1,5 +1,10 @@
+import './classic-page-content.css'
+
+import EditorResponsiveContent from '@/Components/Frontend/Media/EditorResponsiveContent'
+import type { EditorImageDimensionsMap } from '@/Components/Frontend/Media/editor-image-dimensions'
+import type { EditorImageMap } from '@/Components/Frontend/Media/editor-image-candidates'
+
 import StorefrontPageLayout from '@/Components/Frontend/PageBuilder/StorefrontPageLayout'
-import StorefrontSectionRenderer from '@/Components/Frontend/PageBuilder/StorefrontSectionRenderer'
 import StorefrontBreadcrumbs from '@/Components/Frontend/Navigation/StorefrontBreadcrumbs'
 import StorefrontSeo from '@/Components/Frontend/Seo/StorefrontSeo'
 import FrontendLayout from '@/Layouts/Frontend/FrontendLayout'
@@ -22,20 +27,20 @@ import type {
 
 interface Props {
     page: StorefrontPage
+    editorImageCandidates?: EditorImageMap
+    editorImageDimensions?: EditorImageDimensionsMap
     seo: ResolvedSeo
     breadcrumbStructuredData:
         | StructuredDataDocument
         | null
 }
 
-interface BuilderPageProps {
-    page: StorefrontPage
-}
-
-export default function Show({
+export default function ClassicShow({
     page,
     seo,
     breadcrumbStructuredData,
+    editorImageCandidates,
+    editorImageDimensions,
 }: Props) {
     const breadcrumbs:
         StorefrontBreadcrumbItem[] = [
@@ -86,24 +91,12 @@ export default function Show({
                         page.layout
                     }
                 >
-                    {page.content_mode ===
-                    'classic' ? (
-                        <ClassicPage
-                            page={
-                                page
-                            }
-                            constrained={
-                                page.layout ===
-                                'full_width'
-                            }
-                        />
-                    ) : (
-                        <BuilderPage
-                            page={
-                                page
-                            }
-                        />
-                    )}
+                    <ClassicPage
+                        imageCandidates={editorImageCandidates}
+                        imageDimensions={editorImageDimensions}
+                        page={page}
+                        constrained={page.layout === 'full_width'}
+                    />
                 </StorefrontPageLayout>
             </main>
         </FrontendLayout>
@@ -113,14 +106,19 @@ export default function Show({
 interface PageBodyProps {
     page: StorefrontPage
     constrained: boolean
+    imageCandidates?: EditorImageMap
+    imageDimensions?: EditorImageDimensionsMap
 }
 
 function ClassicPage({
     page,
     constrained,
+    imageCandidates,
+    imageDimensions,
 }: PageBodyProps) {
     return (
         <article
+            aria-labelledby="storefront-page-title"
             className={
                 constrained
                     ? 'mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8'
@@ -128,7 +126,10 @@ function ClassicPage({
             }
         >
             <header className="mb-8">
-                <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+                <h1
+                    id="storefront-page-title"
+                    className="text-3xl font-bold tracking-tight sm:text-4xl"
+                >
                     {page.title}
                 </h1>
             </header>
@@ -138,58 +139,25 @@ function ClassicPage({
                     src={
                         page.featured_image
                     }
-                    alt=""
+                    alt={page.title}
                     className="mb-8 h-auto w-full rounded-xl object-cover"
                 />
             )}
 
             {page.content && (
-                <div
-                    className="prose max-w-none dark:prose-invert"
-                    dangerouslySetInnerHTML={{
-                        __html:
-                            page.content,
-                    }}
+                <EditorResponsiveContent
+                    html={page.content}
+                    module="classic_page"
+                    owner={page.id}
+                    candidates={imageCandidates}
+                    imageDimensions={imageDimensions}
+                    prioritizeVisibleImage={!page.featured_image}
+                    className="prose max-w-none dark:prose-invert mwt-classic-content"
+                    role="region"
+                    aria-label="Page content"
+                    tabIndex={0}
                 />
             )}
         </article>
-    )
-}
-
-function BuilderPage({
-    page,
-}: BuilderPageProps) {
-    if (
-        page.sections.length ===
-        0
-    ) {
-        return (
-            <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-                <div className="rounded-xl border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500">
-                    This page does not
-                    contain any visible
-                    sections yet.
-                </div>
-            </div>
-        )
-    }
-
-    return (
-        <div className="w-full min-w-0">
-            {page.sections.map(
-                (
-                    section,
-                ) => (
-                    <StorefrontSectionRenderer
-                        key={
-                            section.id
-                        }
-                        section={
-                            section
-                        }
-                    />
-                ),
-            )}
-        </div>
     )
 }

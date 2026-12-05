@@ -56,7 +56,17 @@ final class TechnicalSeoServerAuthorityPerformanceContractTest extends TestCase
         );
 
         self::assertStringContainsString(
-            'StorefrontProductReviewAggregateQuery',
+            'getWithAggregate(',
+            $source,
+        );
+
+        self::assertStringContainsString(
+            "aggregate: \$reviewResult['aggregate']",
+            $source,
+        );
+
+        self::assertStringContainsString(
+            "'reviews' => \$reviewResult['page']",
             $source,
         );
 

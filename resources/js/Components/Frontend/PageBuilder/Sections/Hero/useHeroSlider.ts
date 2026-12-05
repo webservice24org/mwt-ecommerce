@@ -8,6 +8,7 @@ interface Options {
 
 interface HeroSliderState {
     activeIndex: number
+    hasNavigated: boolean
     direction: 1 | -1
 
     goToSlide: (index: number) => void
@@ -32,6 +33,8 @@ function normalizeIndex(index: number, slideCount: number): number {
 export function useHeroSlider({ slideCount, autoplay, autoplayDelay }: Options): HeroSliderState {
     const [storedActiveIndex, setStoredActiveIndex] = useState(0)
 
+    const [hasNavigated, setHasNavigated] = useState(false)
+
     const [direction, setDirection] = useState<1 | -1>(1)
 
     const [paused, setPaused] = useState(false)
@@ -51,6 +54,7 @@ export function useHeroSlider({ slideCount, autoplay, autoplayDelay }: Options):
                 return
             }
 
+            setHasNavigated(true)
             setDirection(offset)
 
             setStoredActiveIndex((current) =>
@@ -79,6 +83,9 @@ export function useHeroSlider({ slideCount, autoplay, autoplayDelay }: Options):
             }
 
             const targetIndex = normalizeIndex(index, slideCount)
+            if (targetIndex !== activeIndex) {
+                setHasNavigated(true)
+            }
 
             setStoredActiveIndex((current) => {
                 const currentIndex = normalizeIndex(current, slideCount)
@@ -94,7 +101,7 @@ export function useHeroSlider({ slideCount, autoplay, autoplayDelay }: Options):
 
             setTimerVersion((version) => version + 1)
         },
-        [slideCount],
+        [activeIndex, slideCount],
     )
 
     const pause = useCallback(() => {
@@ -123,6 +130,7 @@ export function useHeroSlider({ slideCount, autoplay, autoplayDelay }: Options):
 
     return {
         activeIndex,
+        hasNavigated,
         direction,
 
         goToSlide,

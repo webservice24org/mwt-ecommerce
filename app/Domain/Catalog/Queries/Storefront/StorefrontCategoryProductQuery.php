@@ -33,12 +33,15 @@ final readonly class StorefrontCategoryProductQuery
                 category: $category,
             )
             ->paginate($perPage)
-            ->withQueryString();
+            ->withQueryString()
+            ->onEachSide(1);
+
+        $candidatesByImage = $this->productData->cardCandidates($paginator->getCollection());
 
         return $paginator->through(
             fn (Product $product): StorefrontProductCardData => $this
                 ->productData
-                ->card($product),
+                ->card($product, $candidatesByImage),
         );
     }
 }

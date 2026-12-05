@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Seo\Sitemap\Sources;
 
+use App\Domain\Seo\Repositories\SeoSettingsRepository;
 use App\Domain\Seo\Services\CanonicalUrlResolver;
-use App\Domain\Seo\Services\SeoSettingsService;
 use App\Domain\Seo\Sitemap\Contracts\SitemapSource;
 use App\Domain\Seo\Sitemap\Data\SitemapUrlData;
 use App\Domain\Seo\Sitemap\Enums\SitemapType;
@@ -18,7 +18,7 @@ final readonly class BrandSitemapSource implements SitemapSource
 {
     public function __construct(
         private CanonicalUrlResolver $canonicalUrlResolver,
-        private SeoSettingsService $seoSettings,
+        private SeoSettingsRepository $seoSettings,
     ) {}
 
     public function type(): SitemapType

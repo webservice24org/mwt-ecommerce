@@ -155,18 +155,18 @@ final readonly class SteadfastShippingProvider implements ShippingProvider
                      * Fingerprints let us confirm the runtime account.
                      */
                     'api_key' => [
-                    'length' => strlen(
-                        $this->apiKey,
-                    ),
-
-                    'fingerprint' => substr(
-                        hash(
-                            'sha256',
+                        'length' => strlen(
                             $this->apiKey,
                         ),
-                        0,
-                        12,
-                    ),
+
+                        'fingerprint' => substr(
+                            hash(
+                                'sha256',
+                                $this->apiKey,
+                            ),
+                            0,
+                            12,
+                        ),
                     ],
 
                     'secret_key' => [

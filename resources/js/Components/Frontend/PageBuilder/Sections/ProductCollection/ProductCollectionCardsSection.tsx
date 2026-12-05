@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import ProductCollectionCard from '@/Components/Frontend/PageBuilder/Sections/ProductCollection/ProductCollectionCard'
 import type { StorefrontSectionProps } from '@/Components/Frontend/PageBuilder/types'
 import type { StorefrontProductCard } from '@/types/storefront'
@@ -6,7 +7,7 @@ interface ProductCollectionSectionData extends Record<string, unknown> {
     products: StorefrontProductCard[]
 }
 
-export default function ProductCollectionCardsSection({ section }: StorefrontSectionProps) {
+function ProductCollectionCardsSection({ section }: StorefrontSectionProps) {
     if (!isProductCollectionData(section.data)) {
         return null
     }
@@ -43,12 +44,13 @@ export default function ProductCollectionCardsSection({ section }: StorefrontSec
                 ].join(' ')}
                 aria-label={`${title} products`}
             >
-                {products.map((product) => (
+                {products.map((product, index) => (
                     <li key={product.id} className="min-w-0">
                         <ProductCollectionCard
                             product={product}
                             showPrice={showPrice}
                             showBadges={showBadges}
+                            deferMedia={index >= 2}
                         />
                     </li>
                 ))}
@@ -100,3 +102,5 @@ function getColumnClass(columns: number): string {
             return 'lg:grid-cols-3'
     }
 }
+
+export default memo(ProductCollectionCardsSection)

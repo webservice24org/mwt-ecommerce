@@ -49,7 +49,7 @@ final class StorefrontPageTest extends TestCase
                 function (Assert $page) use ($cmsPage): void {
                     $page
                         ->component(
-                            'Frontend/Pages/Show',
+                            'Frontend/Pages/ClassicShow',
                         )
                         ->where(
                             'page.id',
