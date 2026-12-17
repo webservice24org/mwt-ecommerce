@@ -138,6 +138,13 @@ final class AdminCodOperationsCsvExportTest extends TestCase
 
     public function test_csv_respects_payment_and_fulfilment_filters(): void
     {
+        $this->travelTo(
+            CarbonImmutable::parse(
+                '2026-11-15 12:00:00',
+                'Asia/Dhaka',
+            ),
+        );
+
         $admin =
             Admin::factory()
                 ->create();
@@ -209,6 +216,13 @@ final class AdminCodOperationsCsvExportTest extends TestCase
 
     public function test_csv_respects_search_filter(): void
     {
+        $this->travelTo(
+            CarbonImmutable::parse(
+                '2026-11-15 12:00:00',
+                'Asia/Dhaka',
+            ),
+        );
+
         $admin =
             Admin::factory()
                 ->create();
@@ -276,6 +290,13 @@ final class AdminCodOperationsCsvExportTest extends TestCase
 
     public function test_paid_order_exports_zero_amount_due(): void
     {
+        $this->travelTo(
+            CarbonImmutable::parse(
+                '2026-11-15 12:00:00',
+                'Asia/Dhaka',
+            ),
+        );
+
         $admin =
             Admin::factory()
                 ->create();
@@ -327,6 +348,13 @@ final class AdminCodOperationsCsvExportTest extends TestCase
 
     public function test_csv_escapes_spreadsheet_formula_prefixes(): void
     {
+        $this->travelTo(
+            CarbonImmutable::parse(
+                '2026-11-15 12:00:00',
+                'Asia/Dhaka',
+            ),
+        );
+
         $admin =
             Admin::factory()
                 ->create();

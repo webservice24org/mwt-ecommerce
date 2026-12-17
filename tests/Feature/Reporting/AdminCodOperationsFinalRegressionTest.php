@@ -322,6 +322,13 @@ final class AdminCodOperationsFinalRegressionTest extends TestCase
 
     public function test_browser_and_csv_reconcile_using_same_filters(): void
     {
+        $this->travelTo(
+            CarbonImmutable::parse(
+                '2026-11-15 12:00:00',
+                'Asia/Dhaka',
+            ),
+        );
+
         $admin =
             Admin::factory()
                 ->create();
@@ -423,6 +430,13 @@ final class AdminCodOperationsFinalRegressionTest extends TestCase
 
     public function test_cancelled_cod_orders_are_not_implicitly_excluded(): void
     {
+        $this->travelTo(
+            CarbonImmutable::parse(
+                '2026-11-15 12:00:00',
+                'Asia/Dhaka',
+            ),
+        );
+
         $admin =
             Admin::factory()
                 ->create();
@@ -468,6 +482,13 @@ final class AdminCodOperationsFinalRegressionTest extends TestCase
 
     public function test_paid_order_has_zero_amount_due_in_browser_and_csv(): void
     {
+        $this->travelTo(
+            CarbonImmutable::parse(
+                '2026-11-15 12:00:00',
+                'Asia/Dhaka',
+            ),
+        );
+
         $admin =
             Admin::factory()
                 ->create();

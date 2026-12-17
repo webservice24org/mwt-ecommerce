@@ -310,6 +310,13 @@ final class AdminOperationalOrdersFinalRegressionTest extends TestCase
 
     public function test_cancelled_orders_are_not_implicitly_excluded(): void
     {
+        $this->travelTo(
+            CarbonImmutable::parse(
+                '2026-11-15 12:00:00',
+                'Asia/Dhaka',
+            ),
+        );
+
         $admin =
             Admin::factory()
                 ->create();
@@ -355,6 +362,13 @@ final class AdminOperationalOrdersFinalRegressionTest extends TestCase
 
     public function test_operational_filters_reconcile_between_browser_and_csv(): void
     {
+        $this->travelTo(
+            CarbonImmutable::parse(
+                '2026-11-15 12:00:00',
+                'Asia/Dhaka',
+            ),
+        );
+
         $admin =
             Admin::factory()
                 ->create();

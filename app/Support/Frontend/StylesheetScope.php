@@ -8,9 +8,14 @@ use Illuminate\Http\Request;
 
 final class StylesheetScope
 {
+    public static function isAdmin(Request $request): bool
+    {
+        return $request->routeIs('admin.*') || $request->is('admin', 'admin/*');
+    }
+
     public static function resolve(Request $request): string
     {
-        if (config('storefront-assets.split_css') !== true || $request->routeIs('admin.*') || $request->is('admin', 'admin/*')) {
+        if (config('storefront-assets.split_css') !== true || self::isAdmin($request)) {
             return 'full';
         }
 
@@ -26,12 +31,17 @@ final class StylesheetScope
 
     public static function version(Request $request, ?string $base): ?string
     {
-        if (config('storefront-assets.split_css') !== true) {
-            return $base;
+        $version = $base;
+
+        if (config('storefront-assets.split_css') === true) {
+            $version = ($base ?? '').':mwt-css-v1:'.self::resolve($request);
         }
 
-        // Inertia's GET version-mismatch response reloads the root document at
-        // the area boundary; same-scope visits keep normal SPA navigation.
-        return ($base ?? '').':mwt-css-v1:'.self::resolve($request);
+        // The admin editor stylesheet is document-scoped even when the
+        // storefront CSS split is disabled. Crossing the area boundary must
+        // reload the document; same-area visits retain normal SPA navigation.
+        return self::isAdmin($request)
+            ? ($version ?? '').':mwt-editor-css-v1'
+            : $version;
     }
 }
