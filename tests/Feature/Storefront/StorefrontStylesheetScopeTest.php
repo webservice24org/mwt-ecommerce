@@ -22,8 +22,9 @@ final class StorefrontStylesheetScopeTest extends TestCase
             $request = Request::create($path);
             self::assertSame('full', StylesheetScope::resolve($request));
             self::assertSame('resources/css/app.css', StylesheetScope::entry($request));
-            self::assertSame('asset-version', StylesheetScope::version($request, 'asset-version'));
-            self::assertNull(StylesheetScope::version($request, null));
+            $admin = $path === '/admin/login';
+            self::assertSame($admin ? 'asset-version:mwt-editor-css-v1' : 'asset-version', StylesheetScope::version($request, 'asset-version'));
+            self::assertSame($admin ? ':mwt-editor-css-v1' : null, StylesheetScope::version($request, null));
         }
     }
 
@@ -42,7 +43,7 @@ final class StorefrontStylesheetScopeTest extends TestCase
             $request = Request::create($path);
             self::assertSame('full', StylesheetScope::resolve($request));
             self::assertSame('resources/css/app.css', StylesheetScope::entry($request));
-            self::assertSame('v:mwt-css-v1:full', StylesheetScope::version($request, 'v'));
+            self::assertSame('v:mwt-css-v1:full:mwt-editor-css-v1', StylesheetScope::version($request, 'v'));
         }
     }
 
@@ -72,7 +73,13 @@ final class StorefrontStylesheetScopeTest extends TestCase
 
     public function test_cross_scope_inertia_get_requires_a_new_root_document_in_both_directions(): void
     {
-        config(['storefront-assets.split_css' => true]);
+        $this->assertCrossScopeReload(true);
+        $this->assertCrossScopeReload(false);
+    }
+
+    private function assertCrossScopeReload(bool $split): void
+    {
+        config(['storefront-assets.split_css' => $split]);
         $middleware = app(HandleInertiaRequests::class);
         $publicVersion = $middleware->version(Request::create(route('cart.show'))) ?? '';
         $adminVersion = $middleware->version(Request::create(route('admin.login'))) ?? '';

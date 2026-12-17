@@ -318,6 +318,13 @@ final class AdminCodOperationsReportControllerTest extends TestCase
 
     public function test_report_respects_payment_status_filter(): void
     {
+        $this->travelTo(
+            CarbonImmutable::parse(
+                '2026-11-15 12:00:00',
+                'Asia/Dhaka',
+            ),
+        );
+
         $admin =
             Admin::factory()
                 ->create();
@@ -399,6 +406,13 @@ final class AdminCodOperationsReportControllerTest extends TestCase
 
     public function test_report_respects_order_and_fulfilment_filters(): void
     {
+        $this->travelTo(
+            CarbonImmutable::parse(
+                '2026-11-15 12:00:00',
+                'Asia/Dhaka',
+            ),
+        );
+
         $admin =
             Admin::factory()
                 ->create();
@@ -484,6 +498,13 @@ final class AdminCodOperationsReportControllerTest extends TestCase
 
     public function test_report_searches_by_order_number(): void
     {
+        $this->travelTo(
+            CarbonImmutable::parse(
+                '2026-11-15 12:00:00',
+                'Asia/Dhaka',
+            ),
+        );
+
         $admin =
             Admin::factory()
                 ->create();
@@ -555,6 +576,13 @@ final class AdminCodOperationsReportControllerTest extends TestCase
 
     public function test_report_searches_by_customer_name(): void
     {
+        $this->travelTo(
+            CarbonImmutable::parse(
+                '2026-11-15 12:00:00',
+                'Asia/Dhaka',
+            ),
+        );
+
         $admin =
             Admin::factory()
                 ->create();
@@ -736,6 +764,13 @@ final class AdminCodOperationsReportControllerTest extends TestCase
 
     public function test_paid_order_exposes_zero_amount_due(): void
     {
+        $this->travelTo(
+            CarbonImmutable::parse(
+                '2026-11-15 12:00:00',
+                'Asia/Dhaka',
+            ),
+        );
+
         $admin =
             Admin::factory()
                 ->create();
@@ -798,6 +833,13 @@ final class AdminCodOperationsReportControllerTest extends TestCase
 
     public function test_cancelled_cod_order_is_not_implicitly_excluded(): void
     {
+        $this->travelTo(
+            CarbonImmutable::parse(
+                '2026-11-15 12:00:00',
+                'Asia/Dhaka',
+            ),
+        );
+
         $admin =
             Admin::factory()
                 ->create();

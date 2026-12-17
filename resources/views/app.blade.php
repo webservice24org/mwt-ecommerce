@@ -18,6 +18,9 @@
     @routes
     @viteReactRefresh
     @vite([\App\Support\Frontend\StylesheetScope::entry(request()), 'resources/css/appearance.css', 'resources/js/app.tsx'])
+    @foreach (\App\Support\Frontend\AdminEditorStylesheet::urls(request()) as $editorStylesheet)
+        <link rel="stylesheet" href="{{ $editorStylesheet }}" data-mwt-editor-stylesheet>
+    @endforeach
     @inertiaHead
 </head>
 
